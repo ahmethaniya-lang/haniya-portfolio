@@ -59,10 +59,10 @@ let S={},C=[],P=[],I=[],tab='site',editing=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const T=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)};
 
-function shrink(f){return new Promise(r=>{if(!f.type.startsWith('image/')||f.type==='image/svg+xml'||f.type==='image/gif')return r(f);
- const im=new Image();im.onload=()=>{const k=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+function shrink(f,mx=2000){return new Promise(r=>{if(!f.type.startsWith('image/')||f.type==='image/svg+xml'||f.type==='image/gif')return r(f);
+ const im=new Image();im.onload=()=>{const k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>r(b?new File([b],'x.jpg',{type:'image/jpeg'}):f),'image/jpeg',.86)};im.onerror=()=>r(f);im.src=URL.createObjectURL(f)})}
-async function up(f,dir){f=await shrink(f);const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function up(f,dir,mx){f=await shrink(f,mx);const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
  const path=`${dir}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
  const {error}=await sb.storage.from('media').upload(path,f,{cacheControl:'31536000',contentType:f.type});
  if(error)throw error;return sb.storage.from('media').getPublicUrl(path).data.publicUrl}
@@ -91,12 +91,12 @@ function login(){app.innerHTML=`<div class="login box"><h1>HANIYA ADMIN</h1><lab
  $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()}}
 
 function render(){
- const tabs=[['site','Site'],['clients','Clients'],['testi','Testimonials'],['cats','Categories'],['projects','Projects'],['stats','Visits']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';editing=null;CE=null;TE=null;render()">${n}</button>`).join('');
+ const tabs=[['site','Site'],['clients','Clients'],['testi','Testimonials'],['cats','Categories'],['projects','Projects'],['show','Showreel'],['stats','Visits']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';editing=null;CE=null;TE=null;render()">${n}</button>`).join('');
  app.innerHTML=`<div class="bar"><h1>HANIYA ADMIN</h1><div><a class="btn" href="/" target="_blank" style="text-decoration:none">View site</a> <button onclick="sb.auth.signOut().then(login)">Sign out</button></div></div><div class="tabs">${tabs}</div><div id="v"></div>`;
- ({site:siteV,clients:clientsV,testi:testiV,cats:catsV,projects:projV,stats:statsV})[tab]()}
+ ({site:siteV,show:showV,clients:clientsV,testi:testiV,cats:catsV,projects:projV,stats:statsV})[tab]()}
 
 const F=[['name','Name'],['role','Role'],['email','Email'],['whatsapp','WhatsApp number (with country code, digits only, e.g. 970599123456)'],['instagram','Instagram link'],['behance','Behance link']];
-const HF=[['logo_text','Top-left logo text (default: PORTFOLIO)'],['hero_title','Big name over the banner (blank = Name below). Use a new line to split into 2 colours: first line white, second grey'],['hero_tagline','Small text, bottom-left of banner (default: A Creative Portfolio)'],['hero_role','Small text, bottom-right of banner (blank = Role below)'],['hero_scroll','Text above the dashes (default: SCROLL TO PLAY)']];
+const HF=[['logo_text','Top-left logo text (blank = AHMED HANIYA)'],['hero_title','Big name over the banner (blank = Name below). Use a new line to split into 2 colours: first line white, second grey'],['hero_tagline','Small text, bottom-left of banner (default: A Creative Portfolio)'],['hero_role','Small text, bottom-right of banner (blank = Role below)'],['hero_scroll','Text above the dashes (default: SCROLL TO PLAY)']];
 function siteV(){$('#v').innerHTML=`<div class="box"><h2>Banner text</h2>${HF.map(([k,n])=>`<label>${n}</label>${k==='hero_title'?`<textarea id="s_${k}" style="min-height:64px">${esc(S[k])}</textarea>`:`<input id="s_${k}" value="${esc(S[k])}">`}`).join('')}</div><div class="box"><h2>Site</h2>${[1,2,3].map(n=>imgField('s_hero_slide_'+n,'Hero slide '+n+' (image or video)',(n===1?S.hero_slide_1||S.hero_image:S['hero_slide_'+n])||'','image/*,video/*')).join('')}${imgField('s_about_image','About photo',S.about_image||'')}
  ${F.map(([k,n])=>`<label>${n}</label><input id="s_${k}" value="${esc(S[k])}">`).join('')}
  <label>Short bio (shown on the home page and About page; blank line between paragraphs)</label><textarea id="s_bio">${esc(S.bio)}</textarea>
@@ -146,6 +146,17 @@ async function mv(id,d){const y=scrollY,p=P.find(x=>x.id===id);
 async function delImg(id){snap();await sb.from('project_images').delete().eq('id',id);await loadAll();render()}
 async function delP(id){if(!confirm('Delete this project and its gallery?'))return;await sb.from('projects').delete().eq('id',id);T('Deleted');await loadAll();editing=null;render()}
 
+
+
+/* ---- Showreel: works that circle behind you on the home page ---- */
+function showV(){const a=jget('showreel');
+ $('#v').innerHTML=`<div class="box"><h2>Works behind the video (${a.length})</h2><small>These images turn in a circle behind you as visitors scroll the home page. Add as many as you like (fewer than 8 are repeated automatically). Square or portrait images work best.</small>
+  <label>Add images or short videos (pick several at once)</label><input id="sr_files" type="file" accept="image/*,video/*" multiple></div>
+  <div class="box"><div class="gal">${a.map((x,i)=>`<div>${isVid(x.url)?`<video class="thumb" src="${esc(x.url)}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(x.url)}">`}<div class="acts" style="justify-content:center">${mvb('showreel',i,a.length)}<button class="del" onclick="jdel('showreel',${i})">✕</button></div></div>`).join('')||'<small>No works yet. The ring shows coloured placeholders until you add some.</small>'}</div></div>`;
+ $('#sr_files').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;const list=jget('showreel');let n=0;
+  for(const f of fs){if(f.size>50*1024*1024){T(f.name+' is over 50MB, skipped');continue}
+   try{T('Uploading '+(++n)+' / '+fs.length+'…');const url=await up(f,'showreel',1400);list.push({id:rid(),url})}catch(x){T('Error: '+x.message)}}
+  await jsave('showreel',list,'Saved ✓')}}
 
 /* ---- Clients & Testimonials (stored as JSON in site_settings, no SQL needed) ---- */
 const jget=k=>{let v=S[k];try{if(typeof v==='string')v=JSON.parse(v)}catch(e){v=[]}return Array.isArray(v)?v:[]};
