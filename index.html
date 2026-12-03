@@ -186,38 +186,6 @@ a:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 @keyframes wapulse{0%{box-shadow:0 6px 22px rgba(0,0,0,.45),0 0 0 0 rgba(37,211,102,.55)}70%,100%{box-shadow:0 6px 22px rgba(0,0,0,.45),0 0 0 16px rgba(37,211,102,0)}}
 @media(max-width:760px){.wa-float{right:14px;bottom:14px;width:54px;height:54px}}
 
-/* ---- stage: person + circular works ---- */
-.stage{position:relative;height:380vh;background:var(--bg)}
-.stg{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#1b1358 0%,#0e0a2e 52%,#07051a 100%)}
-.stg .floor{position:absolute;left:0;right:0;bottom:0;height:42%;background:radial-gradient(ellipse at 50% 100%,rgba(43,51,255,.38),rgba(31,0,128,.18) 45%,transparent 70%);pointer-events:none;z-index:1}
-.stg .rw{position:absolute;inset:0;perspective:900px;perspective-origin:50% 44%;z-index:2}
-.ring{--pw:clamp(150px,19vw,290px);position:absolute;left:50%;top:44%;width:0;height:0;transform-style:preserve-3d}
-.pn3{position:absolute;width:var(--pw);height:calc(var(--pw)*1.25);left:calc(var(--pw)/-2);top:calc(var(--pw)*-.625);border-radius:12px;overflow:hidden;background:#15112f;border:1px solid rgba(239,232,253,.1);box-shadow:0 24px 70px rgba(0,0,0,.55);will-change:transform,opacity;opacity:0}
-.pn3 img,.pn3 video{display:block;width:100%;height:100%;object-fit:cover}
-.pn3 .ph::before,.pn3 .ph::after{display:none}.pn3 .ph{position:absolute;inset:0}
-.stg .pc{filter:brightness(1.22) contrast(1.04);position:absolute;left:50%;bottom:0;height:90vh;height:90svh;width:auto;max-width:92vw;transform:translateX(-50%);z-index:3;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
-.stg .vig{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(7,5,26,.75) 100%)}
-.stage.static{height:auto}.stage.static .stg{position:relative}
-@media(max-width:760px){.stg .rw{perspective:800px;perspective-origin:50% 27%}.ring{--pw:150px;top:27%}.stg .pc{height:60vh;height:60svh}}
-/* ---- coverflow ---- */
-.cf{--cw:clamp(190px,24vw,300px);position:relative;height:calc(var(--cw)*1.62);perspective:1400px;outline:0;overflow:hidden;margin-top:6px;touch-action:pan-y}
-.cft{position:absolute;inset:0;transform-style:preserve-3d}
-.cfc{position:absolute;left:50%;top:46%;width:var(--cw);height:calc(var(--cw)*1.3);margin:calc(var(--cw)*-.65) 0 0 calc(var(--cw)/-2);border-radius:18px;overflow:hidden;background:#15112f;border:1px solid rgba(239,232,253,.14);display:block;transition:transform .65s cubic-bezier(.2,.7,.2,1),opacity .5s ease,filter .5s ease,box-shadow .5s ease;will-change:transform,opacity}
-.cfc .ph{position:absolute;inset:0}.cfc .ph::before,.cfc .ph::after{display:none}
-.cfc::after{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(transparent 52%,rgba(7,5,26,.94));pointer-events:none}
-.cfc .in{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 14px 18px;text-align:center}
-.cfc .nm{font-family:var(--serif);font-size:clamp(20px,2.1vw,27px);line-height:1.15}
-.cfc .ds{font-size:10px;letter-spacing:.14em;color:var(--mute);text-transform:uppercase;margin-top:4px}
-.cfc.on{border-color:var(--accent);box-shadow:0 0 34px rgba(141,147,255,.28),0 30px 80px rgba(0,0,0,.5)}
-.cfc.side{filter:brightness(.78);cursor:pointer}
-.cfa{position:absolute;top:46%;z-index:40;margin-top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(20,16,52,.85);color:var(--cream);border:1px solid #6f6a9c;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
-.cfa:hover{background:var(--cream);color:var(--bg)}.cfa.l{left:var(--pad)}.cfa.r{right:var(--pad)}
-.cfd{display:flex;gap:8px;justify-content:center;margin:2px 0 40px}
-.cfd button{width:22px;height:14px;background:none;border:0;cursor:pointer;position:relative;padding:0}
-.cfd button::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#4a4580;transition:background .3s}.cfd button.on::after{background:var(--cream)}
-@media(max-width:760px){.cfa{width:40px;height:40px;font-size:20px}.cfa.l{left:8px}.cfa.r{right:8px}}
-.about.hm{min-height:0;padding:80px var(--pad) 90px}
-
 /* ===== motion & new sections ===== */
 #app{transition:opacity .28s ease,transform .28s ease}
 #app.leave{opacity:0;transform:translateY(-14px)}
@@ -318,62 +286,6 @@ function lb(urls,i){const o=document.createElement('div');o.className='lb';
 function heroName(n){n=String(n||'').trim();if(n.includes('\n')){const l=n.split('\n').map(x=>x.trim()).filter(Boolean);return l.length<2?`<span class="n1">${esc(l[0]||'')}</span>`:`<span class="n1">${esc(l[0])}</span><span class="n2">${esc(l.slice(1).join(' '))}</span>`}
  const w=n.split(/\s+/).filter(Boolean);
  return w.length<2?`<span class="n1">${esc(w[0]||'')}</span>`:`<span class="n1">${esc(w[0])}</span><span class="n2">${esc(w.slice(1).join(' '))}</span>`}
-/* ---- stage ---- */
-const PM={n:72,w:606,h:860},PF=[];
-const pfUrl=i=>'person/f_'+String(i).padStart(3,'0')+'.webp';
-function pfLoad(){if(PF.length)return;for(let i=1;i<=PM.n;i++){const im=new Image();im.decoding='async';im.src=pfUrl(i);PF.push(im)}}
-function worksList(){let L=jl('showreel').map(x=>x&&x.url).filter(Boolean);
- if(!L.length)return Array.from({length:8},(_,i)=>({ph:i}));
- const base=L.slice();while(L.length<8)L=L.concat(base);return L.map(u=>({u}))}
-function stageHTML(){const W=worksList();
- const panel=(w,i)=>`<div class="pn3">${w.u?(isVid(w.u)?`<video src="${esc(w.u)}" muted loop playsinline autoplay preload="metadata"></video>`:`<img src="${esc(w.u)}" alt="" decoding="async">`):ph(w.ph)}</div>`;
- return `<section class="stage" id="stage" aria-label="${esc(SITE.name)} — selected works"><div class="stg"><div class="floor"></div><div class="rw"><div class="ring">${W.map(panel).join('')}</div></div><canvas class="pc" width="${PM.w}" height="${PM.h}" role="img" aria-label="${esc(SITE.name)}"></canvas><div class="vig"></div></div></section>`}
-function stageInit(){const sec=$.querySelector('.stage');if(!sec)return;pfLoad();
- const cv=sec.querySelector('canvas'),cx=cv.getContext('2d'),ring=sec.querySelector('.ring'),pn=[...ring.children],N=pn.length,step=360/N;
- const wrap=a=>{a%=360;if(a>180)a-=360;if(a<=-180)a+=360;return a};
- let target=RM?.62:0,cur=target,raf=0,lastF=-1;
- const draw=f=>{let k=Math.min(PM.n-1,Math.max(0,Math.round(f)));
-  while(k>0&&!(PF[k]&&PF[k].complete&&PF[k].naturalWidth))k--;
-  if(k===lastF)return;const im=PF[k];if(!im||!im.complete||!im.naturalWidth)return;lastF=k;cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height)};
- const apply=p=>{const R=innerWidth<760?360:Math.max(560,Math.min(900,innerWidth*.52)),rot=-p*270;
-  pn.forEach((el,i)=>{const a=wrap(i*step+rot),ab=Math.abs(a),o=ab<=52?1:ab>=88?0:1-(ab-52)/36;
-   el.style.transform=`rotateY(${a}deg) translateZ(${-R}px)`;el.style.opacity=o.toFixed(2);el.style.visibility=o<=0?'hidden':'visible';el.style.zIndex=Math.round(100-ab)});
-  draw(p*(PM.n-1))};
- const calc=()=>{const r=sec.getBoundingClientRect(),span=sec.offsetHeight-innerHeight;target=span>0?Math.min(1,Math.max(0,-r.top/span)):0};
- const loop=()=>{if(!sec.isConnected){raf=0;return}cur+=(target-cur)*.14;
-  if(Math.abs(target-cur)<.0006){cur=target;raf=0}else raf=requestAnimationFrame(loop);apply(cur)};
- const on=()=>{if(!sec.isConnected){removeEventListener('scroll',on);removeEventListener('resize',on);return}calc();if(!raf)raf=requestAnimationFrame(loop)};
- if(RM){sec.classList.add('static');apply(.62);PF[Math.round(.62*(PM.n-1))].addEventListener('load',()=>{lastF=-1;apply(.62)});return}
- calc();cur=target;apply(cur);PF[0].addEventListener('load',()=>{lastF=-1;apply(cur)});
- addEventListener('scroll',on,{passive:true});addEventListener('resize',on)}
-/* ---- coverflow ---- */
-function cfInit(){const cf=document.getElementById('cf');if(!cf)return;
- const cards=[...cf.querySelectorAll('.cfc')],dots=[...document.querySelectorAll('.cfd button')],n=cards.length;let act=0;
- const lay=()=>{const cw=cards[0].offsetWidth;
-  cards.forEach((c,i)=>{let d=((i-act)%n+n)%n;if(d>n/2)d-=n;const ad=Math.abs(d),sg=Math.sign(d);
-   const x=sg*(ad===0?0:cw*(.74+(ad-1)*.42)),z=-ad*cw*.28,r=-sg*(ad===0?0:Math.min(52,34+(ad-1)*12)),sc=ad===0?1:Math.max(.76,.9-(ad-1)*.07);
-   c.style.transform=`translateX(${x}px) translateZ(${z}px) rotateY(${r}deg) scale(${sc})`;
-   c.style.zIndex=20-ad;c.style.opacity=ad>2?0:ad===2?.7:1;c.style.pointerEvents=ad>2?'none':'auto';
-   c.classList.toggle('on',ad===0);c.classList.toggle('side',ad!==0);c.dataset.d=d;c.setAttribute('tabindex',ad===0?'0':'-1')});
-  dots.forEach((b,i)=>b.classList.toggle('on',i===act))};
- const go=k=>{act=((k%n)+n)%n;lay()};
- cf.querySelector('.cfa.l').onclick=()=>go(act-1);cf.querySelector('.cfa.r').onclick=()=>go(act+1);
- dots.forEach((b,i)=>b.onclick=()=>go(i));
- cards.forEach((c,i)=>c.addEventListener('click',e=>{if(+c.dataset.d!==0){e.preventDefault();go(i)}}));
- cf.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(act-1)}else if(e.key==='ArrowRight'){e.preventDefault();go(act+1)}});
- let x0=null;cf.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
- cf.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>45)go(act+(dx<0?1:-1))});
- const rs=()=>{if(!cf.isConnected){removeEventListener('resize',rs);return}lay()};addEventListener('resize',rs);
- lay()}
-function aboutBlock(){return `${ph(2,'',SITE.about_image,'Portrait of '+SITE.name)}
- <div class="credits"><div class="cap" style="color:var(--accent);margin-bottom:10px">About</div><h1>About Me</h1>
-  ${String(SITE.bio||'').split(/\n\s*\n/).filter(Boolean).map(t=>`<p class="bio">${esc(t)}</p>`).join('')}
-  <div><h4>Designer & Art Director</h4><p>${esc(SITE.name)}</p></div>
-  <div><h4>Capabilities</h4>${lines(SITE.capabilities).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
-  <div><h4>Experience</h4>${lines(SITE.experience).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
-  <div><h4>Contact / Get in touch</h4>${waUrl()?`<p><a href="${esc(waUrl())}" target="_blank" rel="noopener">WhatsApp: +${esc(waNum())}</a></p>`:''}<p><a href="mailto:${esc(SITE.email)}">${esc(SITE.email)}</a></p><p><a href="${esc(SITE.instagram)}" target="_blank" rel="noopener">Instagram</a></p><p><a href="${esc(SITE.behance)}" target="_blank" rel="noopener">Behance</a></p>${waUrl()?`<p style="margin-top:18px"><a class="btn2 wa" href="${esc(waUrl())}" target="_blank" rel="noopener">${WA_SVG}Chat on WhatsApp</a></p>`:''}</div>
- </div>`}
-
 function home(){
  const sl=slidesOf();
  $.innerHTML=`<div class="fade">
@@ -384,11 +296,13 @@ function home(){
   <a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a>
   ${sl.length>1?`<div class="dash">${sl.map((_,i)=>`<button aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}
  </header>
- ${clientsHTML()}${stageHTML()}
+ ${clientsHTML()}
  <section class="pad" id="scenes"><h2 class="t">Choose a scene</h2><p class="note">${CATS.length} categories. Select one to see the work.</p></section>
- <div class="cf" id="cf" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Categories"><button class="cfa l" aria-label="Previous category">&#8249;</button><div class="cft">${CATS.map((c,i)=>`<a class="cfc" href="#${c.id}">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}<div class="in"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.sub)}</div></div></a>`).join('')}</div><button class="cfa r" aria-label="Next category">&#8250;</button></div>
- <div class="cfd">${CATS.map((c,i)=>`<button aria-label="${esc(c.name)}"></button>`).join('')}</div>
- <section class="about hm" id="about-sec">${aboutBlock()}</section>${testiHTML()}</div>`;
+ <div class="strip"><div class="reel" id="reel">${CATS.map((c,i)=>`<a class="scene" href="#${c.id}">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}<div class="in"><div class="n">SCENE ${pad2(i+1)}</div><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.sub)}</div></div></a>`).join('')}</div></div>
+ <div class="track"><i id="head"></i></div><div class="cap">Playhead</div>
+ <section class="teaser ${SITE.about_image?'':'nophoto'}">${SITE.about_image?ph(2,'',SITE.about_image,'Portrait of '+SITE.name):''}<div><div class="cap" style="color:var(--accent)">About</div><h2 class="t" style="margin-top:6px">${esc(SITE.name)}</h2><p>${esc(SITE.bio||SITE.role)}</p><a class="btn2" href="#about">About me &rarr;</a>${waUrl()?`<a class="btn2 wa" href="${esc(waUrl())}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>`:''}</div></section>${testiHTML()}</div>`;
+ const r=document.getElementById('reel'),h=document.getElementById('head');
+ r.onscroll=()=>{const m=r.scrollWidth-r.clientWidth;h.style.left=(m>0?r.scrollLeft/m*100:0)+'%'};
  const el=[...$.querySelectorAll('.slide')];
  if(sl.length===1){el[0].classList.add('on');const v=el[0].querySelector('video');if(v){v.loop=true;v.play().catch(()=>{})}}
  if(sl.length>1){const dots=[...$.querySelectorAll('.dash button')];let cur=-1,tm;
@@ -403,7 +317,6 @@ function home(){
   const hd=$.querySelector('.hero');let x0=0;hd.ontouchstart=e=>x0=e.touches[0].clientX;
   hd.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)go(dx<0?cur+1:cur-1)};
   go(0)}
- stageInit();cfInit();
 }
 function category(id){
  const c=CATS.find(x=>x.id===id);
@@ -446,7 +359,16 @@ function project(h){
  const vs=[...$.querySelectorAll('.gal .vid video')];vs.forEach(v=>v.addEventListener('play',()=>vs.forEach(o=>{if(o!==v)o.pause()})));
  const hv=$.querySelector('.phero video');if(hv){hv.muted=true;hv.loop=true;hv.play().catch(()=>{})}
 }
-function about(){home()}
+function about(){
+ $.innerHTML=`<div class="about fade">${ph(2,'',SITE.about_image,'Portrait of '+SITE.name)}
+ <div class="credits"><div class="cap" style="color:var(--accent);margin-bottom:10px">The End Credits</div><h1>About Me</h1>
+  ${String(SITE.bio||'').split(/\n\s*\n/).filter(Boolean).map(t=>`<p class="bio">${esc(t)}</p>`).join('')}
+  <div><h4>Designer & Art Director</h4><p>${esc(SITE.name)}</p></div>
+  <div><h4>Capabilities</h4>${lines(SITE.capabilities).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+  <div><h4>Experience</h4>${lines(SITE.experience).map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+  <div><h4>Contact / Get in touch</h4>${waUrl()?`<p><a href="${esc(waUrl())}" target="_blank" rel="noopener">WhatsApp: +${esc(waNum())}</a></p>`:''}<p><a href="mailto:${esc(SITE.email)}">${esc(SITE.email)}</a></p><p><a href="${esc(SITE.instagram)}" target="_blank" rel="noopener">Instagram</a></p><p><a href="${esc(SITE.behance)}" target="_blank" rel="noopener">Behance</a></p>${waUrl()?`<p style="margin-top:18px"><a class="btn2 wa" href="${esc(waUrl())}" target="_blank" rel="noopener">${WA_SVG}Chat on WhatsApp</a></p>`:''}</div>
+ </div></div>`;
+}
 
 const jl=k=>{let v=SITE[k];try{if(typeof v==='string')v=JSON.parse(v)}catch(e){v=[]}return Array.isArray(v)?v:[]};
 function clientsHTML(){const L=jl('clients').filter(c=>c&&(c.logo||c.name));if(!L.length)return'';
@@ -477,7 +399,7 @@ function fx(){if(IO)IO.disconnect();IO=null;
   if(el.classList.contains('sp')){el.classList.add('in');return}
   el.style.setProperty('--d',(Math.min(k++,5)*.09)+'s');el.classList.add('in');setTimeout(()=>el.classList.remove('rv','in'),1600)})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
  $.querySelectorAll('.hero h1,h2.t,.page h1,.proj h1,.credits h1').forEach(h=>{splitEl(h);IO.observe(h)});
- $.querySelectorAll('.cf,.card,.gal .ph,.gal .vid,.gal .pdf,.teaser .ph,.teaser p,.teaser .btn2,.meta>div,.pn,.note,.about>.ph,.credits>div,.cl-wrap,.clients').forEach(el=>{el.classList.add('rv');IO.observe(el)});
+ $.querySelectorAll('.card,.scene,.gal .ph,.gal .vid,.gal .pdf,.teaser .ph,.teaser p,.teaser .btn2,.meta>div,.pn,.note,.about>.ph,.credits>div,.cl-wrap,.clients').forEach(el=>{el.classList.add('rv');IO.observe(el)});
  if(roll)IO.observe(roll)}
 let firstRoute=true,rt=0;
 const old=h=>slug(h.slice(8))?all.find(p=>h.startsWith('project-')&&'project-'+slug(p.title)===h):null;
@@ -541,10 +463,10 @@ function render(h){
  else if(all.some(p=>p.h===h))project(h);
  else if(old(h))location.replace('#'+old(h).h);
  else home();
- if(CATS.some(c=>c.id===h))to='home';
+ if(h==='about'||CATS.some(c=>c.id===h))to='home';
  else{const p=all.find(p=>p.h===h);if(p)to=p.c.id}
  bk.dataset.to=to||'';bk.style.display=to?'flex':'none';
- if(h==='about'){const e=document.getElementById('about-sec');window.scrollTo(0,e?e.getBoundingClientRect().top+scrollY:0)}else window.scrollTo(0,0);seoRoute(h);track(h);fx();
+ window.scrollTo(0,0);seoRoute(h);track(h);fx();
 }
 addEventListener('hashchange',route);
 load().then(route);
