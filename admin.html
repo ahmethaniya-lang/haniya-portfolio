@@ -97,17 +97,17 @@ function render(){
 
 const F=[['name','Name'],['role','Role'],['email','Email'],['whatsapp','WhatsApp number (with country code, digits only, e.g. 970599123456)'],['instagram','Instagram link'],['behance','Behance link']];
 const HF=[['logo_text','Top-left logo text (default: PORTFOLIO)'],['hero_title','Big name over the banner (blank = Name below). Use a new line to split into 2 colours: first line white, second grey'],['hero_tagline','Small text, bottom-left of banner (default: A Creative Portfolio)'],['hero_role','Small text, bottom-right of banner (blank = Role below)'],['hero_scroll','Text above the dashes (default: SCROLL TO PLAY)']];
-function siteV(){$('#v').innerHTML=`<div class="box"><h2>Banner text</h2>${HF.map(([k,n])=>`<label>${n}</label>${k==='hero_title'?`<textarea id="s_${k}" style="min-height:64px">${esc(S[k])}</textarea>`:`<input id="s_${k}" value="${esc(S[k])}">`}`).join('')}</div><div class="box"><h2>Site</h2>${[1,2,3].map(n=>imgField('s_hero_slide_'+n,'Hero slide '+n+' (image or video)',(n===1?S.hero_slide_1||S.hero_image:S['hero_slide_'+n])||'','image/*,video/*')).join('')}${imgField('s_about_image','About photo',S.about_image||'')}
+function siteV(){$('#v').innerHTML=`<div class="box"><h2>Banner text</h2>${HF.map(([k,n])=>`<label>${n}</label>${k==='hero_title'?`<textarea id="s_${k}" style="min-height:64px">${esc(S[k])}</textarea>`:`<input id="s_${k}" value="${esc(S[k])}">`}`).join('')}</div><div class="box"><h2>Site</h2>${imgField('s_hero_video','Hero scroll video (mp4). Plays as you scroll. Blank = hero-scrub.mp4 in the site folder',S.hero_video||'','video/*')}${[1,2,3].map(n=>imgField('s_hero_slide_'+n,'Hero slide '+n+' (image or video)',(n===1?S.hero_slide_1||S.hero_image:S['hero_slide_'+n])||'','image/*,video/*')).join('')}${imgField('s_about_image','About photo',S.about_image||'')}
  ${F.map(([k,n])=>`<label>${n}</label><input id="s_${k}" value="${esc(S[k])}">`).join('')}
  <label>Short bio (shown on the home page and About page; blank line between paragraphs)</label><textarea id="s_bio">${esc(S.bio)}</textarea>
  <label>Capabilities (one per line)</label><textarea id="s_capabilities">${esc(S.capabilities)}</textarea>
  <label>Experience (one per line)</label><textarea id="s_experience">${esc(S.experience)}</textarea><br><br><button class="pri" onclick="saveSite()">Save</button></div>`}
-async function saveSite(){const keys=[...F.map(f=>f[0]),...HF.map(f=>f[0]),'bio','capabilities','experience','hero_slide_1','hero_slide_2','hero_slide_3','about_image'];
+async function saveSite(){const keys=[...F.map(f=>f[0]),...HF.map(f=>f[0]),'bio','capabilities','experience','hero_video','hero_slide_1','hero_slide_2','hero_slide_3','about_image'];
  const {error}=await sb.from('site_settings').upsert(keys.map(k=>({key:k,value:$('#s_'+k).value})),{onConflict:'key'});
  if(error)return T(error.message);T('Saved');await loadAll()}
 
 function catsV(){$('#v').innerHTML=C.map(c=>`<div class="box"><h2>${esc(c.name)}</h2><div class="row"><div><label>Name</label><input id="c_name_${c.id}" value="${esc(c.name)}"></div><div><label>Subtitle</label><input id="c_sub_${c.id}" value="${esc(c.sub)}"></div></div>
- ${imgField('c_cover_'+c.id,'Cover image (home page filmstrip)',c.cover_url||'')}<br><br><button class="pri" onclick="saveCat('${c.id}')">Save</button></div>`).join('')}
+ ${imgField('c_cover_'+c.id,'Cover image (home page 3D card, portrait ratio ~3:4 works best)',c.cover_url||'')}<br><br><button class="pri" onclick="saveCat('${c.id}')">Save</button></div>`).join('')}
 async function saveCat(id){const {error}=await sb.from('categories').update({name:$('#c_name_'+id).value,sub:$('#c_sub_'+id).value,cover_url:$('#c_cover_'+id).value}).eq('id',id);
  if(error)return T(error.message);T('Saved');await loadAll()}
 

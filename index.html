@@ -223,6 +223,38 @@ a:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 .cr b{display:block;font-weight:400;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--cream)}
 .cr span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-top:6px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.rv,.sp .ch{opacity:1!important;transform:none!important}.mq{overflow-x:auto}#app.leave{opacity:1;transform:none}}
+
+/* ===== scroll-scrubbed hero video ===== */
+.hero.hv{height:420vh;min-height:0;display:block;padding:0}
+.hero.hv::after{display:none}
+.hv .hvs{position:sticky;top:0;height:100vh;min-height:560px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 70px}
+.hv .hvs::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(12,9,34,.25),transparent 30%,transparent 55%,rgba(12,9,34,.85))}
+.hv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#0c0922}
+.hv .hvt{position:relative;z-index:2;will-change:opacity,transform}
+.hv.nov{height:100vh}.hv.nov video{display:none}
+/* ===== 3D scroll cards ===== */
+.deck{position:relative;height:calc(100vh + var(--m)*75vh);margin-top:20px;background:radial-gradient(ellipse at 50% 38%,#4a4b51 0%,#2e2f33 52%,#1d1e21 100%)}
+.deck::before,.deck::after{content:"";position:absolute;left:0;right:0;height:140px;z-index:6;pointer-events:none}
+.deck::before{top:0;background:linear-gradient(var(--bg),transparent)}
+.deck::after{bottom:0;background:linear-gradient(transparent,var(--bg))}
+.dk-stick{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.dk-head{text-align:center;padding:clamp(56px,9vh,96px) var(--pad) 0}
+.dk-head .note{margin-top:10px}
+.dk-stage{position:relative;flex:1;perspective:1500px;perspective-origin:50% 45%}
+.dk-c{position:absolute;left:50%;top:50%;width:min(23vw,330px,34vh);aspect-ratio:.58;border-radius:26px;display:flex;flex-direction:column;overflow:hidden;text-decoration:none;color:var(--cream);
+ background:linear-gradient(160deg,#45464c,#1e1f22);border:1px solid rgba(255,255,255,.16);box-shadow:0 34px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);will-change:transform,opacity}
+.dk-t{padding:9% 6% 6%;text-align:center;font:600 clamp(16px,2.3vw,34px)/1.05 'Montserrat',var(--sans);text-transform:uppercase;color:#f4ede0;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.dk-i{flex:1;position:relative;margin:0 3.5% 4%;border-radius:0 0 18px 18px;overflow:hidden}
+.dk-i .ph{position:absolute;inset:0}
+.dk-c.on{box-shadow:0 40px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.28),0 0 46px rgba(141,147,255,.28)}
+.dk-foot{padding:0 var(--pad) 34px;text-align:center}
+.dk-cap{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#d6d3de;min-height:18px}
+.dk-cap b{color:var(--accent);font-weight:500;margin-right:10px}
+.dk-dots{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.dk-dots button{width:26px;height:14px;background:none;border:0;cursor:pointer;position:relative;padding:0}
+.dk-dots button::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#6a6b73;transition:background .3s}
+.dk-dots button.on::after{background:var(--cream)}
+@media(max-width:760px){.dk-c{width:min(60vw,36vh);border-radius:20px}.dk-t{font-size:clamp(15px,5vw,22px)}}
 </style>
 </head>
 <body>
@@ -286,23 +318,56 @@ function lb(urls,i){const o=document.createElement('div');o.className='lb';
 function heroName(n){n=String(n||'').trim();if(n.includes('\n')){const l=n.split('\n').map(x=>x.trim()).filter(Boolean);return l.length<2?`<span class="n1">${esc(l[0]||'')}</span>`:`<span class="n1">${esc(l[0])}</span><span class="n2">${esc(l.slice(1).join(' '))}</span>`}
  const w=n.split(/\s+/).filter(Boolean);
  return w.length<2?`<span class="n1">${esc(w[0]||'')}</span>`:`<span class="n1">${esc(w[0])}</span><span class="n2">${esc(w.slice(1).join(' '))}</span>`}
-function home(){
- const sl=slidesOf();
- $.innerHTML=`<div class="fade">
- <header class="hero"><div class="slides">${sl.length?sl.map(u=>`<div class="slide">${isVid(u)?`<video src="${esc(u)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(u)}" alt="${esc(SITE.name)} — portfolio">`}</div>`).join(''):`<div class="slide on">${ph(0)}</div>`}</div>
+
+const oldHero=sl=>`<header class="hero"><div class="slides">${sl.length?sl.map(u=>`<div class="slide">${isVid(u)?`<video src="${esc(u)}" muted playsinline preload="metadata"></video>`:`<img src="${esc(u)}" alt="${esc(SITE.name)} — portfolio">`}</div>`).join(''):`<div class="slide on">${ph(0)}</div>`}</div>
   ${sl.length>1?'<button class="arr l" aria-label="Previous">‹</button><button class="arr r" aria-label="Next">›</button>':''}
   <h1>${heroName(SITE.hero_title||SITE.name)}</h1>
   <div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div>
   <a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a>
   ${sl.length>1?`<div class="dash">${sl.map((_,i)=>`<button aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}
- </header>
+ </header>`;
+const DEF_VIDEO='hero-scrub.mp4';
+const heroHTML=(sl,vurl)=>vurl?`<header class="hero hv" id="hv"><div class="hvs"><video id="hvv" src="${esc(vurl)}" muted playsinline preload="auto" aria-hidden="true"></video><div class="hvt"><h1>${heroName(SITE.hero_title||SITE.name)}</h1><div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div><a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a></div></div></header>`:oldHero(sl);
+function hvInit(){
+ const s=document.getElementById('hv'),v=document.getElementById('hvv'),t=s.querySelector('.hvt');let cur=0,ready=false;
+ v.addEventListener('loadedmetadata',()=>{ready=true;v.pause()});
+ v.addEventListener('error',()=>s.classList.add('nov'));
+ const tick=()=>{if(!s.isConnected)return;
+  const sc=s.offsetHeight-innerHeight,p=sc>0?Math.min(1,Math.max(0,-s.getBoundingClientRect().top/sc)):0;
+  if(ready&&isFinite(v.duration)){const tg=p*v.duration*.995;cur=RM?tg:cur+(tg-cur)*.14;if(Math.abs(v.currentTime-cur)>.02){try{v.currentTime=cur}catch(e){}}}
+  t.style.opacity=Math.max(0,1-p*4);t.style.transform='translateY('+(-p*40)+'px)';
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick)}
+function deckHTML(){const n=CATS.length;
+ return `<section class="deck" id="scenes" style="--m:${Math.max(n-1,0)}"><div class="dk-stick"><div class="dk-head"><h2 class="t">Choose a scene</h2><p class="note">${n} categories. Scroll to browse, select one to see the work.</p></div>
+ <div class="dk-stage">${CATS.map((c,i)=>`<a class="dk-c" href="#${c.id}" aria-label="${esc(c.name)}"><div class="dk-t">${esc(c.name)}</div><div class="dk-i">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}</div></a>`).join('')}</div>
+ <div class="dk-foot"><div class="dk-cap"></div><div class="dk-dots">${CATS.map((c,i)=>`<button aria-label="${esc(c.name)}"></button>`).join('')}</div></div></div></section>`}
+function deckInit(){
+ const d=document.getElementById('scenes'),cs=[...d.querySelectorAll('.dk-c')],n=cs.length;if(!n)return;
+ const dots=[...d.querySelectorAll('.dk-dots button')],cap=d.querySelector('.dk-cap');let pos=0,act=-1;
+ const span=()=>d.offsetHeight-innerHeight;
+ const goTo=i=>scrollTo({top:d.getBoundingClientRect().top+scrollY+(n>1?i/(n-1):0)*span(),behavior:RM?'auto':'smooth'});
+ cs.forEach((c,i)=>c.addEventListener('click',e=>{if(Math.abs(i-pos)>.5){e.preventDefault();goTo(i)}}));
+ dots.forEach((b,i)=>b.onclick=()=>goTo(i));
+ const tick=()=>{if(!d.isConnected)return;
+  const sc=span(),p=sc>0?Math.min(1,Math.max(0,-d.getBoundingClientRect().top/sc)):0,tg=p*(n-1);
+  pos=RM?tg:pos+(tg-pos)*.12;
+  const mob=innerWidth<760,rot=mob?34:38,dep=mob?170:250,gap=mob?.92:1.04;
+  cs.forEach((c,i)=>{const o=i-pos,a=Math.abs(o),k=Math.min(a,2.4),x=Math.sign(o)*(Math.min(a,1)*gap+Math.max(a-1,0)*gap*.8)*100;
+   c.style.transform='translate(-50%,-50%) translateX('+x+'%) translateZ('+(-k*dep)+'px) rotateY('+(-o*rot)+'deg) scale('+(1+(a<1?(1-a)*.1:0))+')';
+   c.style.opacity=Math.max(0,1-Math.max(0,a-1.7)*1.4);c.style.zIndex=100-Math.round(a*10);
+   c.style.filter='brightness('+(1-Math.min(a,1)*.45)+')';c.style.pointerEvents=a<2.3?'auto':'none';c.classList.toggle('on',a<.5)});
+  const ai=Math.round(pos);if(ai!==act){act=ai;dots.forEach((b,i)=>b.classList.toggle('on',i===ai));const c=CATS[ai];cap.innerHTML=`<b>SCENE ${pad2(ai+1)}</b>${esc(c.sub||'')}`}
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick)}
+function home(){
+ const sl=slidesOf(),vurl=SITE.hero_video==="none"?"":(SITE.hero_video||DEF_VIDEO);
+ $.innerHTML=`<div class="fade">
+ ${heroHTML(sl,vurl)}
  ${clientsHTML()}
- <section class="pad" id="scenes"><h2 class="t">Choose a scene</h2><p class="note">${CATS.length} categories. Select one to see the work.</p></section>
- <div class="strip"><div class="reel" id="reel">${CATS.map((c,i)=>`<a class="scene" href="#${c.id}">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}<div class="in"><div class="n">SCENE ${pad2(i+1)}</div><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.sub)}</div></div></a>`).join('')}</div></div>
- <div class="track"><i id="head"></i></div><div class="cap">Playhead</div>
+ ${deckHTML()}
  <section class="teaser ${SITE.about_image?'':'nophoto'}">${SITE.about_image?ph(2,'',SITE.about_image,'Portrait of '+SITE.name):''}<div><div class="cap" style="color:var(--accent)">About</div><h2 class="t" style="margin-top:6px">${esc(SITE.name)}</h2><p>${esc(SITE.bio||SITE.role)}</p><a class="btn2" href="#about">About me &rarr;</a>${waUrl()?`<a class="btn2 wa" href="${esc(waUrl())}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>`:''}</div></section>${testiHTML()}</div>`;
- const r=document.getElementById('reel'),h=document.getElementById('head');
- r.onscroll=()=>{const m=r.scrollWidth-r.clientWidth;h.style.left=(m>0?r.scrollLeft/m*100:0)+'%'};
+ deckInit();if(document.getElementById('hv')){hvInit();return}
  const el=[...$.querySelectorAll('.slide')];
  if(sl.length===1){el[0].classList.add('on');const v=el[0].querySelector('video');if(v){v.loop=true;v.play().catch(()=>{})}}
  if(sl.length>1){const dots=[...$.querySelectorAll('.dash button')];let cur=-1,tm;
