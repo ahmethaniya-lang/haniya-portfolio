@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="LLMs">
 <script type="application/ld+json" id="ld">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://haniya-portfolio-delta.vercel.app/#site","url":"https://haniya-portfolio-delta.vercel.app/","name":"Ahmed Haniya — Portfolio","inLanguage":"en"},{"@type":"Person","@id":"https://haniya-portfolio-delta.vercel.app/#person","name":"Ahmed Haniya","jobTitle":"Art Director & Designer","url":"https://haniya-portfolio-delta.vercel.app/","image":"https://haniya-portfolio-delta.vercel.app/og-image.png","knowsAbout":["Brand Identity","Logo Design","Art Direction","Editorial Design"]}]}</script>
-<meta name="theme-color" content="#0c0922">
+<meta name="theme-color" content="#c4cac7">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -224,19 +224,17 @@ a:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 .cr span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-top:6px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.rv,.sp .ch{opacity:1!important;transform:none!important}.mq{overflow-x:auto}#app.leave{opacity:1;transform:none}}
 
-/* ===== scroll-scrubbed hero video ===== */
-.hero.hv{height:420vh;min-height:0;display:block;padding:0}
-.hero.hv::after{display:none}
-.hv .hvs{position:sticky;top:0;height:100vh;min-height:560px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 70px}
-.hv .hvs::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(12,9,34,.25),transparent 30%,transparent 55%,rgba(12,9,34,.85))}
-.hv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#0c0922}
-.hv .hvt{position:relative;z-index:2;will-change:opacity,transform}
-.hv.nov{height:100vh}.hv.nov video{display:none}
+/* ===== scroll-scrubbed hero frames ===== */
+.hero.hv{height:400vh;min-height:0;display:block;padding:0;background:var(--bg)}
+.hero.hv{overflow:visible}.hero.hv::before,.hero.hv::after{display:none}
+.hv .hvs{position:sticky;top:0;height:100vh;min-height:520px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--pad) 36px}
+.hv canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+.hv canvas.ft{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.hv .hvt{position:relative;z-index:2;will-change:opacity}
+.hv .hvt .sub{margin-top:0}.hv .play{margin-top:18px}
+.hv.nov{height:100vh}.hv.nov canvas{display:none}
 /* ===== 3D scroll cards ===== */
-.deck{position:relative;height:calc(100vh + var(--m)*75vh);margin-top:20px;background:radial-gradient(ellipse at 50% 38%,#4a4b51 0%,#2e2f33 52%,#1d1e21 100%)}
-.deck::before,.deck::after{content:"";position:absolute;left:0;right:0;height:140px;z-index:6;pointer-events:none}
-.deck::before{top:0;background:linear-gradient(var(--bg),transparent)}
-.deck::after{bottom:0;background:linear-gradient(transparent,var(--bg))}
+.deck{position:relative;height:calc(100vh + var(--m)*75vh);margin-top:20px;background:var(--bg)}
 .dk-stick{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column}
 .dk-head{text-align:center;padding:clamp(56px,9vh,96px) var(--pad) 0}
 .dk-head .note{margin-top:10px}
@@ -255,6 +253,26 @@ a:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 .dk-dots button::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#6a6b73;transition:background .3s}
 .dk-dots button.on::after{background:var(--cream)}
 @media(max-width:760px){.dk-c{width:min(60vw,36vh);border-radius:20px}.dk-t{font-size:clamp(15px,5vw,22px)}}
+
+/* ===== light grey theme (matches the intro frames) ===== */
+:root{--bg:#c4cac7;--cream:#1d251f;--accent:#3f4d3a;--blue:#2f3a2b;--mute:#5d6862;--line:#a7afaa}
+::selection{background:#2f3a2b;color:#f1f4f0}
+.links .btn,.btn2{border-color:#5d6862}
+.hero h1 .n1{color:#1d251f}.hero h1 .n2{color:#5d6862}
+.play{color:#2c352f}
+.ph{background:radial-gradient(circle at 30% 35%,var(--a),transparent 60%),radial-gradient(circle at 75% 75%,var(--b),transparent 55%),#2a322d}
+.ph::before,.ph::after{background:#1d251f}
+.teaser p,.credits .bio,.meta p{color:#35403a}
+.cr blockquote{color:#27302a}
+.testi{background:#b9c0bc}
+.clients.wh .cl img,.clients.wh .cl:hover img{filter:brightness(0)}
+.card{color:#f4efe6}.card .no{color:#d5dbd6}
+.lb button,.lb-c{color:#efeae0}.lb button{border-color:#8a928d}
+.back{background:rgba(196,202,199,.88);border-color:#5d6862}
+.dk-c{color:#f4ede0;box-shadow:0 30px 50px rgba(35,46,40,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.dk-c.on{box-shadow:0 38px 70px rgba(35,46,40,.5),0 0 0 1px rgba(255,255,255,.3)}
+.dk-cap{color:#3a443e}.dk-cap b{color:var(--accent)}
+.dk-dots button::after{background:#8f9892}.dk-dots button.on::after{background:var(--cream)}
 </style>
 </head>
 <body>
@@ -275,7 +293,7 @@ const DESC='A brand identity for a film studio that lives in motion. The mark is
 const DEF=[['social-media','Social Media','Campaigns & Content',['Midnight Feed','Golden Hour','Pulse','Afterglow']],['logos','Logos','Brand Identity',['Shadows of Silence','Metropolis Redux','Kinetic Chaos','Nexus']],['profiles','Profiles','Company Profiles',['Atlas Group','Meridian','Orbit Studio','Harbor & Co']],['video','Video','Motion & Titles',['Static Dreams','Reel No. 9','Low Light','Frame Rate']]];
 let CATS=DEF.map(([id,name,sub,t])=>({id,name,sub,cover_url:'',items:t.map((title,i)=>({title,year:[2026,2025,2025,2024][i],client:'Nexus Films',role:'Branding & Direction',description:DESC,cover_url:'',images:[]}))}));
 let all=[];
-const PAL=[['#2b33ff','#1f0080'],['#5a47c0','#14113a'],['#7c4dff','#0f0b2a'],['#2638fe','#25143f'],['#3b2aa8','#0c0922'],['#8059ac','#1a1040']];
+const PAL=[['#7f8d84','#2f3832'],['#94a198','#3a443e'],['#6f7e76','#27302b'],['#a2aea6','#46514a'],['#86948b','#2c352f'],['#9aa79f','#323b36']];
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const isVid=u=>/\.(mp4|webm|mov|m4v)(\?|$)/i.test(u||'');
@@ -326,16 +344,23 @@ const oldHero=sl=>`<header class="hero"><div class="slides">${sl.length?sl.map(u
   <a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a>
   ${sl.length>1?`<div class="dash">${sl.map((_,i)=>`<button aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}
  </header>`;
-const DEF_VIDEO='hero-scrub.mp4';
-const heroHTML=(sl,vurl)=>vurl?`<header class="hero hv" id="hv"><div class="hvs"><video id="hvv" src="${esc(vurl)}" muted playsinline preload="auto" aria-hidden="true"></video><div class="hvt"><h1>${heroName(SITE.hero_title||SITE.name)}</h1><div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div><a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a></div></div></header>`:oldHero(sl);
+const heroHTML=(sl,vurl)=>vurl?`<header class="hero hv" id="hv"><div class="hvs"><canvas id="hvc" role="img" aria-label="${esc(SITE.name)} — portfolio intro"></canvas><div class="hvt"><div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div><a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a></div></div></header>`:oldHero(sl);
+const FR={dir:'frames/',n:124,ext:'webp'};
 function hvInit(){
- const s=document.getElementById('hv'),v=document.getElementById('hvv'),t=s.querySelector('.hvt');let cur=0,ready=false;
- v.addEventListener('loadedmetadata',()=>{ready=true;v.pause()});
- v.addEventListener('error',()=>s.classList.add('nov'));
+ const s=document.getElementById('hv'),cv=document.getElementById('hvc'),t=s.querySelector('.hvt'),x=cv.getContext('2d');
+ const imgs=[],ok=im=>im&&im.complete&&im.naturalWidth;let cur=0,shown=-1,W=0,H=0,fit=false;
+ const size=()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=cv.width=Math.round(r.width*d);H=cv.height=Math.round(r.height*d);fit=r.width/r.height<1.2;cv.classList.toggle('ft',fit);shown=-1};
+ const draw=i=>{let im=imgs[i];if(!ok(im)){im=null;for(let k=1;k<FR.n&&!im;k++){if(ok(imgs[i-k]))im=imgs[i-k];else if(ok(imgs[i+k]))im=imgs[i+k]}}
+  if(!im)return;x.clearRect(0,0,W,H);
+  const k=(fit?Math.min:Math.max)(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);shown=i};
+ const get=i=>{const im=new Image();im.decoding='async';im.src=FR.dir+'f'+String(i+1).padStart(3,'0')+'.'+FR.ext;imgs[i]=im;return im};
+ const f0=get(0);f0.onerror=()=>s.classList.add('nov');
+ f0.onload=()=>{for(let i=1;i<FR.n;i++)get(i)};
+ size();addEventListener('resize',()=>{if(s.isConnected)size()});
  const tick=()=>{if(!s.isConnected)return;
-  const sc=s.offsetHeight-innerHeight,p=sc>0?Math.min(1,Math.max(0,-s.getBoundingClientRect().top/sc)):0;
-  if(ready&&isFinite(v.duration)){const tg=p*v.duration*.995;cur=RM?tg:cur+(tg-cur)*.14;if(Math.abs(v.currentTime-cur)>.02){try{v.currentTime=cur}catch(e){}}}
-  t.style.opacity=Math.max(0,1-p*4);t.style.transform='translateY('+(-p*40)+'px)';
+  const sc=s.offsetHeight-innerHeight,p=sc>0?Math.min(1,Math.max(0,-s.getBoundingClientRect().top/sc)):0,tg=p*(FR.n-1);
+  cur=RM?tg:cur+(tg-cur)*.2;const i=Math.round(cur);if(i!==shown)draw(i);
+  t.style.opacity=Math.max(0,1-p*6);
   requestAnimationFrame(tick)};
  requestAnimationFrame(tick)}
 function deckHTML(){const n=CATS.length;
@@ -361,7 +386,7 @@ function deckInit(){
   requestAnimationFrame(tick)};
  requestAnimationFrame(tick)}
 function home(){
- const sl=slidesOf(),vurl=SITE.hero_video==="none"?"":(SITE.hero_video||DEF_VIDEO);
+ const sl=slidesOf(),vurl=SITE.hero_frames==="none"?"":"frames";
  $.innerHTML=`<div class="fade">
  ${heroHTML(sl,vurl)}
  ${clientsHTML()}
