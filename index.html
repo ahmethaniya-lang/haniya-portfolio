@@ -275,7 +275,7 @@ a:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
 .dk-dots button::after{background:#8f9892}.dk-dots button.on::after{background:var(--cream)}
 
 /* ===== sheet that slides over the intro, about, mobile ===== */
-.sheet{position:relative;z-index:3;margin:-100vh 0 0;margin-top:-100svh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -26px 70px rgba(28,40,34,.3),0 -1px 0 rgba(255,255,255,.4);overflow:hidden;overflow:clip}
+.sheet{position:relative;z-index:3;margin:-100vh 0 0;margin-top:-100svh;background:var(--bg);border-radius:34px 34px 0 0;box-shadow:0 -26px 70px rgba(28,40,34,.3),0 -1px 0 rgba(255,255,255,.4)}
 nav::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(rgba(196,202,199,.92),rgba(196,202,199,0));z-index:-1;pointer-events:none}
 .clients{border-bottom:0;border-top:1px solid var(--line);padding:40px 0 34px}
 .ab{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:clamp(36px,6vw,90px);align-items:center;max-width:1120px;margin:0 auto;padding:clamp(70px,10vw,130px) var(--pad)}
@@ -311,12 +311,17 @@ nav::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;backg
 @media(max-width:760px){.hv .hvt::before{content:"";position:absolute;left:-30vw;right:-30vw;top:-110px;bottom:-40px;background:linear-gradient(transparent,rgba(196,202,199,.82) 65%);z-index:-1;pointer-events:none}}
 
 .dk-stage{--cw:min(23vw,330px,34vh);--as:54px}
-.dk-arr{position:absolute;top:74%;z-index:200;width:var(--as);height:var(--as);margin-top:calc(var(--as)/-2);border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(29,37,31,.82);color:#f1f4ee;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 12px 30px rgba(28,40,34,.35);transition:transform .2s,opacity .25s,background .2s}
+.dk-arr{position:absolute;top:74%;z-index:200;width:var(--as);height:var(--as);margin-top:calc(var(--as)/-2);border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(29,37,31,.82);color:#f1f4ee;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 30px rgba(28,40,34,.35);transition:transform .2s,opacity .25s,background .2s}
 .dk-arr.l{left:calc(50% - var(--cw)/2 - var(--as) - 16px)}
 .dk-arr.r{left:calc(50% + var(--cw)/2 + 16px)}
 .dk-arr:hover:not(:disabled){transform:scale(1.08);background:#33433a}
 .dk-arr:disabled{opacity:.3;cursor:default}
 @media(max-width:760px){.dk-stage{--cw:min(60vw,36vh);--as:44px}.dk-arr{top:72%}.dk-arr.l{left:calc(50% - var(--cw)/2 - var(--as) - 8px)}.dk-arr.r{left:calc(50% + var(--cw)/2 + 8px)}}
+
+.dk-v{position:absolute;inset:0;z-index:4;background:#101412;opacity:0;pointer-events:none;border-radius:inherit}
+.dk-c.on,.dk-c{box-shadow:0 30px 50px rgba(35,46,40,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.dk-c{backface-visibility:hidden}
+@media(min-width:761px){.dk-arr.l{left:max(22px,calc(50% - var(--cw)*2.1 - var(--as)))}.dk-arr.r{left:min(calc(100% - 22px - var(--as)),calc(50% + var(--cw)*2.1))}}
 </style>
 </head>
 <body>
@@ -400,37 +405,48 @@ function hvInit(){
  const get=i=>{const im=new Image();im.decoding='async';im.src=FR.dir+'f'+String(i+1).padStart(3,'0')+'.'+FR.ext;imgs[i]=im;return im};
  const f0=get(0);f0.onerror=()=>s.classList.add('nov');
  f0.onload=()=>{for(let i=1;i<FR.n;i++)get(i)};
- size();addEventListener('resize',()=>{if(s.isConnected)size()});
- const tick=()=>{if(!s.isConnected)return;
-  const vh=s.firstElementChild.offsetHeight,sc=s.offsetHeight-2*vh,p=sc>0?Math.min(1,Math.max(0,-s.getBoundingClientRect().top/sc)):0,tg=p*(FR.n-1);
-  cur=RM?tg:cur+(tg-cur)*.2;const i=Math.round(cur);if(i!==shown)draw(i);
+ size();addEventListener('resize',()=>{if(s.isConnected){size();shown=-1}});
+ let raf=0,sc=1;const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+ const meas=()=>{sc=Math.max(1,s.offsetHeight-2*s.firstElementChild.offsetHeight);kick()};
+ const tick=()=>{raf=0;if(!s.isConnected){removeEventListener('scroll',kick);removeEventListener('resize',meas);return}
+  const p=Math.min(1,Math.max(0,scrollY/sc)),tg=p*(FR.n-1);
+  cur=RM?tg:cur+(tg-cur)*.25;if(Math.abs(tg-cur)<.05)cur=tg;const i=Math.round(cur);if(i!==shown)draw(i);
   t.style.opacity=Math.max(0,1-p*6);
-  requestAnimationFrame(tick)};
- requestAnimationFrame(tick)}
+  if(cur!==tg)kick()};
+ addEventListener('scroll',kick,{passive:true});addEventListener('resize',meas);meas()}
 function deckHTML(){const n=CATS.length;
  return `<section class="deck" id="scenes" style="--m:${Math.max(n-1,0)}"><div class="dk-stick"><div class="dk-head"><h2 class="t">Choose a scene</h2><p class="note">${n} categories. Scroll to browse, select one to see the work.</p></div>
- <div class="dk-stage">${CATS.map((c,i)=>`<a class="dk-c" href="#${c.id}" aria-label="${esc(c.name)}"><div class="dk-t">${esc(c.name)}</div><div class="dk-i">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}</div></a>`).join('')}<button class="dk-arr l" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="dk-arr r" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="dk-stage">${CATS.map((c,i)=>`<a class="dk-c" href="#${c.id}" aria-label="${esc(c.name)}"><div class="dk-t">${esc(c.name)}</div><div class="dk-i">${ph(i+1,'',c.cover_url,c.name+' — '+SITE.name)}</div><i class="dk-v"></i></a>`).join('')}<button class="dk-arr l" aria-label="Previous"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="dk-arr r" aria-label="Next"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
  <div class="dk-foot"><div class="dk-cap"></div><div class="dk-dots">${CATS.map((c,i)=>`<button aria-label="${esc(c.name)}"></button>`).join('')}</div></div></div></section>`}
 function deckInit(){
  const d=document.getElementById('scenes'),cs=[...d.querySelectorAll('.dk-c')],n=cs.length;if(!n)return;
- const dots=[...d.querySelectorAll('.dk-dots button')],cap=d.querySelector('.dk-cap');let pos=0,act=-1;
- const span=()=>d.offsetHeight-d.firstElementChild.offsetHeight;
- const goTo=i=>scrollTo({top:d.getBoundingClientRect().top+scrollY+(n>1?i/(n-1):0)*span(),behavior:RM?'auto':'smooth'});
+ const vs=cs.map(c=>c.querySelector('.dk-v')),dots=[...d.querySelectorAll('.dk-dots button')],cap=d.querySelector('.dk-cap'),pv=d.querySelector('.dk-arr.l'),nx=d.querySelector('.dk-arr.r'),stk=d.firstElementChild;
+ let pos=0,act=-1,top=0,sp=1,raf=0,last=0,drive=false,anim=0;
+ const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+ const measure=()=>{top=d.getBoundingClientRect().top+scrollY;sp=Math.max(1,d.offsetHeight-stk.offsetHeight);kick()};
+ const goTo=i=>{const y1=top+(n>1?i/(n-1):0)*sp,y0=scrollY,t0=performance.now(),dur=RM?0:Math.min(900,380+Math.abs(y1-y0)*.3);cancelAnimationFrame(anim);drive=true;
+  const st=t=>{const k=dur?Math.min(1,(t-t0)/dur):1,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;scrollTo({top:y0+(y1-y0)*e,behavior:'instant'});if(k<1)anim=requestAnimationFrame(st);else drive=false};
+  anim=requestAnimationFrame(st)};
+ const stop=()=>{cancelAnimationFrame(anim);drive=false};
+ addEventListener('wheel',stop,{passive:true});addEventListener('touchstart',stop,{passive:true});
  cs.forEach((c,i)=>c.addEventListener('click',e=>{if(Math.abs(i-pos)>.5){e.preventDefault();goTo(i)}}));
  dots.forEach((b,i)=>b.onclick=()=>goTo(i));
- const pv=d.querySelector('.dk-arr.l'),nx=d.querySelector('.dk-arr.r');
  pv.onclick=()=>goTo(Math.max(0,act-1));nx.onclick=()=>goTo(Math.min(n-1,act+1));
- const tick=()=>{if(!d.isConnected)return;
-  const sc=span(),p=sc>0?Math.min(1,Math.max(0,-d.getBoundingClientRect().top/sc)):0,tg=p*(n-1);
-  pos=RM?tg:pos+(tg-pos)*.12;
+ const tick=t=>{raf=0;if(!d.isConnected){removeEventListener('scroll',kick);removeEventListener('resize',measure);removeEventListener('wheel',stop);removeEventListener('touchstart',stop);return}
+  const p=Math.min(1,Math.max(0,(scrollY-top)/sp)),tg=p*(n-1),dt=Math.min(64,t-last||16);last=t;
+  pos=(RM||drive)?tg:pos+(tg-pos)*(1-Math.exp(-dt/85));if(Math.abs(tg-pos)<.001)pos=tg;
   const mob=innerWidth<760,rot=mob?34:38,dep=mob?170:250,gap=mob?.92:1.04;
-  cs.forEach((c,i)=>{const o=i-pos,a=Math.abs(o),k=Math.min(a,2.4),x=Math.sign(o)*(Math.min(a,1)*gap+Math.max(a-1,0)*gap*.8)*100;
-   c.style.transform='translate(-50%,-50%) translateX('+x+'%) translateZ('+(-k*dep)+'px) rotateY('+(-o*rot)+'deg) scale('+(1+(a<1?(1-a)*.1:0))+')';
+  cs.forEach((c,i)=>{const o=i-pos,a=Math.abs(o);
+   if(a>2.6){if(c.style.visibility!=='hidden')c.style.visibility='hidden';return}
+   if(c.style.visibility==='hidden')c.style.visibility='';
+   const k=Math.min(a,2.4),x=Math.sign(o)*(Math.min(a,1)*gap+Math.max(a-1,0)*gap*.8)*100;
+   c.style.transform='translate3d(-50%,-50%,0) translate3d('+x+'%,0,'+(-k*dep)+'px) rotateY('+(-o*rot)+'deg) scale('+(1+(a<1?(1-a)*.1:0))+')';
    c.style.opacity=Math.max(0,1-Math.max(0,a-1.7)*1.4);c.style.zIndex=100-Math.round(a*10);
-   c.style.filter='brightness('+(1-Math.min(a,1)*.45)+')';c.style.pointerEvents=a<2.3?'auto':'none';c.classList.toggle('on',a<.5)});
-  const ai=Math.round(pos);if(ai!==act){act=ai;pv.disabled=ai<=0;nx.disabled=ai>=n-1;dots.forEach((b,i)=>b.classList.toggle('on',i===ai));const c=CATS[ai];cap.innerHTML=`<b>SCENE ${pad2(ai+1)}</b>${esc(c.sub||'')}`}
-  requestAnimationFrame(tick)};
- requestAnimationFrame(tick)}
+   vs[i].style.opacity=Math.min(a,1)*.45;c.style.pointerEvents=a<2.3?'auto':'none'});
+  const ai=Math.round(pos);if(ai!==act){act=ai;pv.disabled=ai<=0;nx.disabled=ai>=n-1;dots.forEach((b,i)=>b.classList.toggle('on',i===ai));cs.forEach((c,i)=>c.classList.toggle('on',i===ai));const c=CATS[ai];cap.innerHTML=`<b>SCENE ${pad2(ai+1)}</b>${esc(c.sub||'')}`}
+  if(pos!==tg)kick()};
+ addEventListener('scroll',kick,{passive:true});addEventListener('resize',measure);
+ measure()}
 function aboutHTML(){
  const st=[[all.length,'Projects'],[CATS.length,'Categories'],[jl('clients').filter(c=>c&&(c.logo||c.name)).length,'Clients']].filter(a=>a[0]>0);
  return `<section class="ab ${SITE.about_image?'':'nophoto'}">${SITE.about_image?`<div class="abp">${ph(2,'',SITE.about_image,'Portrait of '+SITE.name)}</div>`:''}<div class="abt"><div class="cap" style="color:var(--accent)">About</div><h2 class="t">${esc(SITE.name)}</h2><p class="lead">${esc(SITE.bio||SITE.role)}</p>${st.length?`<div class="abs">${st.map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div>`:''}<div class="abb"><a class="btn3" href="#about">About me &rarr;</a>${waUrl()?`<a class="btn3 wa" href="${esc(waUrl())}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>`:''}</div></div></section>`}
