@@ -322,6 +322,12 @@ nav::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;backg
 .dk-c.on,.dk-c{box-shadow:0 30px 50px rgba(35,46,40,.4),inset 0 1px 0 rgba(255,255,255,.14)}
 .dk-c{backface-visibility:hidden}
 @media(min-width:761px){.dk-arr.l{left:max(22px,calc(50% - var(--cw)*2.1 - var(--as)))}.dk-arr.r{left:min(calc(100% - 22px - var(--as)),calc(50% + var(--cw)*2.1))}}
+
+.hv .play{display:flex;flex-direction:column;align-items:center;gap:12px;margin:22px auto 0;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#1d251f;text-indent:.3em}
+.hv .play .pa{width:46px;height:46px;border-radius:50%;border:1.5px solid #1d251f;display:flex;align-items:center;justify-content:center;background:rgba(196,202,199,.55);animation:pbob 1.7s ease-in-out infinite}
+.hv .play:hover .pa{background:#1d251f;color:#eef1ec}
+@keyframes pbob{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}
+@media(prefers-reduced-motion:reduce){.hv .play .pa{animation:none}}
 </style>
 </head>
 <body>
@@ -393,7 +399,7 @@ const oldHero=sl=>`<header class="hero"><div class="slides">${sl.length?sl.map(u
   <a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a>
   ${sl.length>1?`<div class="dash">${sl.map((_,i)=>`<button aria-label="Slide ${i+1}"></button>`).join('')}</div>`:''}
  </header>`;
-const heroHTML=(sl,vurl)=>vurl?`<header class="hero hv" id="hv"><div class="hvs"><canvas id="hvc" role="img" aria-label="${esc(SITE.name)} — portfolio intro"></canvas><div class="hvt"><div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div><a class="play" href="#scenes">${esc(SITE.hero_scroll||'SCROLL TO PLAY')}</a></div></div></header>`:oldHero(sl);
+const heroHTML=(sl,vurl)=>vurl?`<header class="hero hv" id="hv"><div class="hvs"><canvas id="hvc" role="img" aria-label="${esc(SITE.name)} — portfolio intro"></canvas><div class="hvt"><div class="sub"><span>${esc(SITE.hero_tagline||'A Creative Portfolio')}</span><span>${esc(SITE.hero_role||SITE.role)}</span></div><a class="play" href="#scenes" aria-label="Scroll down"><span>SCROLL</span><i class="pa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i></a></div></div></header>`:oldHero(sl);
 const FR={dir:'frames/',n:124,ext:'webp'};
 function hvInit(){
  const s=document.getElementById('hv'),cv=document.getElementById('hvc'),t=s.querySelector('.hvt'),x=cv.getContext('2d');
@@ -402,9 +408,9 @@ function hvInit(){
  const draw=i=>{let im=imgs[i];if(!ok(im)){im=null;for(let k=1;k<FR.n&&!im;k++){if(ok(imgs[i-k]))im=imgs[i-k];else if(ok(imgs[i+k]))im=imgs[i+k]}}
   if(!im)return;x.clearRect(0,0,W,H);
   const z=fit?1+.12*i/(FR.n-1):1,k=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,w=im.naturalWidth*k,h=im.naturalHeight*k;x.drawImage(im,(W-w)*(fit?.52:.5),(H-h)*.5,w,h);shown=i};
- const get=i=>{const im=new Image();im.decoding='async';im.src=FR.dir+'f'+String(i+1).padStart(3,'0')+'.'+FR.ext;imgs[i]=im;return im};
+ const get=i=>{const im=new Image();im.decoding='async';im.onload=()=>{if(Math.abs(i-Math.round(cur))<2){shown=-1;kick()}};im.src=FR.dir+'f'+String(i+1).padStart(3,'0')+'.'+FR.ext;imgs[i]=im;return im};
  const f0=get(0);f0.onerror=()=>s.classList.add('nov');
- f0.onload=()=>{for(let i=1;i<FR.n;i++)get(i)};
+ f0.onload=()=>{for(let i=1;i<FR.n;i++)get(i);shown=-1;kick()};
  size();addEventListener('resize',()=>{if(s.isConnected){size();shown=-1}});
  let raf=0,sc=1;const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
  const meas=()=>{sc=Math.max(1,s.offsetHeight-2*s.firstElementChild.offsetHeight);kick()};
