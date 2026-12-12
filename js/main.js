@@ -1,6 +1,6 @@
 /* ============ CONTENT — edit this part ============ */
 const CONFIG = {
-  name: "YOUR NAME",
+  name: "AHMED HANIYA",
   email: "hello@yourname.com",
   socials: [["Instagram", "https://instagram.com/"], ["Behance", "https://behance.net/"], ["LinkedIn", "https://linkedin.com/"]],
   frames: 241, framePath: "frames/f_", // f_001.webp ...
@@ -15,7 +15,7 @@ const CONFIG = {
   ],
   // Your work: file names inside workDir (or a full path). Order = Social, Logo, Print, Motion. .mp4/.webm play as looping video.
   repo: "",          // "username/repo" — leave empty to auto-detect on github.io
-  autoScan: true,    // find every image/video you uploaded to the repo automatically
+  autoScan: false,    // find every image/video you uploaded to the repo automatically
   workDir: "assets/work/",
   works: [
     [],  // Social Media   e.g. "social-1.jpg", "social-2.jpg"
@@ -25,28 +25,35 @@ const CONFIG = {
   ]
 };
 /* ================================================== */
+// Supabase (same project as the admin panel). Projects, categories and settings are loaded from here.
+const SB = "https://kyumgelhzkblgtbxuyou.supabase.co", KEY = "sb_publishable_uKfIMfgpk28ReR6wDlI78A_fS1axIZq";
 const $ = s => document.querySelector(s), S = CONFIG.stages.length, M = S + 1, SP = 40;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
 const rm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const lenis = new Lenis({ smoothWheel: !rm, lerp: .09 });
 
-// ---- static content
-$("#brand").textContent = $("#fname").textContent = CONFIG.name; $("#yr").textContent = new Date().getFullYear();
-$("#mail").textContent = CONFIG.email; $("#mail").href = "mailto:" + CONFIG.email;
-$("#social").innerHTML = CONFIG.socials.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("");
-$("#stages").innerHTML = `<div class="stage intro on"><h1 class="gel" data-t="${CONFIG.intro.title}">${CONFIG.intro.title}</h1><p class="sub">${CONFIG.intro.sub}</p></div>` + CONFIG.stages.map((s, i) => `<div class="stage future" aria-hidden="true">
+// ---- static content (defaults from CONFIG, then overwritten with Supabase data)
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function applyStatic() {
+  $("#brand").textContent = $("#fname").textContent = CONFIG.name; $("#yr").textContent = new Date().getFullYear();
+  $("#mail").textContent = CONFIG.email; $("#mail").href = "mailto:" + CONFIG.email;
+  $("#social").innerHTML = CONFIG.socials.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("");
+}
+const R = 300, CX = R - 120; let stages = [], wn = [];
+function buildStages() {
+  $("#stages").innerHTML = `<div class="stage intro on"><h1 class="gel" data-t="${esc(CONFIG.intro.title)}">${esc(CONFIG.intro.title)}</h1><p class="sub">${esc(CONFIG.intro.sub)}</p></div>` + CONFIG.stages.map((s, i) => `<div class="stage future" aria-hidden="true">
   <div class="idx"><span>0${i + 1} / 0${S} — ${s.tag}</span></div>
-  <h2>${s.lines.map((l, k) => `<span class="ln"><span style="--i:${k + 1}">${l}</span></span>`).join("")}</h2>
-  <p class="desc"><span style="--i:3">${s.desc}</span></p>
+  <h2>${s.lines.map((l, k) => `<span class="ln"><span style="--i:${k + 1}">${esc(l)}</span></span>`).join("")}</h2>
+  <p class="desc"><span style="--i:3">${esc(s.desc)}</span></p>
   <div class="cta"><span style="--i:4"><button data-open="${i}">Explore work <b>→</b></button></span></div></div>`).join("");
-const stages = [...document.querySelectorAll(".stage")];
-$("#dots").innerHTML = CONFIG.stages.map((s, i) => `<button data-go="${i + 1}" aria-label="${s.lines.join(" ")}">${s.tag}</button>`).join("");
-
-// ---- wheel
-const R = 300, CX = R - 120;
-$("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.2)"/></svg>` +
-  CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i + 1}" aria-label="${s.lines.join(" ")}" style="width:56px;height:56px">${s.tag}</button>`).join("");
-const wn = [...document.querySelectorAll(".wn")];
+  stages = [...document.querySelectorAll(".stage")];
+  $("#dots").innerHTML = CONFIG.stages.map((s, i) => `<button data-go="${i + 1}" aria-label="${esc(s.lines.join(" "))}">${s.tag}</button>`).join("");
+  $("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.2)"/></svg>` +
+    CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i + 1}" aria-label="${esc(s.lines.join(" "))}" style="width:56px;height:56px">${s.tag}</button>`).join("");
+  wn = [...document.querySelectorAll(".wn")];
+  $("#filters").innerHTML = [["all", "All"], ...CONFIG.stages.map((s, i) => [i, s.lines.join(" ")])].map(([v, l], k) => `<button data-f="${v}" class="${k ? "" : "on"}">${esc(l)}</button>`).join("");
+  act = -1; lastKey = "";
+}
 
 // ---- frames
 const frames = []; let loaded = 0;
@@ -91,50 +98,127 @@ lenis.on("scroll", ({ scroll }) => {
 });
 (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
 
-// ---- project cards, filters, panel
-const isVid = f => /\.(mp4|webm)$/i.test(f), path = f => f.includes("/") ? f : CONFIG.workDir + f;
+// ---- projects (loaded from Supabase) ----
+const isVid = f => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(f), isPdf = f => /\.pdf(\?|$)/i.test(f);
+const path = f => f.includes("/") ? f : CONFIG.workDir + f;
+let projects = [], state = "loading"; // loading | ok | error
+const tagOf = p => p.cat < 0 ? "Work" : CONFIG.stages[p.cat].tag;
+const catName = p => p.cat < 0 ? "Work" : CONFIG.stages[p.cat].lines.join(" ");
 const card = p => { const bg = `--g:linear-gradient(135deg,hsl(${250 + (p.cat + 1) * 30} 70% 42%),hsl(${300 + (p.cat + 1) * 25} 75% 26%))`;
-  const media = !p.file ? "" : isVid(p.file) ? `<video src="${path(p.file)}" autoplay muted loop playsinline preload="metadata"></video>` : `<img src="${path(p.file)}" alt="${p.title}" loading="lazy">`;
-  return `<article class="card" style="${bg}">${media}<div><b>${p.title}</b><span>${p.cat < 0 ? "Work" : CONFIG.stages[p.cat].tag}</span></div></article>`; };
-let projects = CONFIG.works.flatMap((fs, cat) => fs.length ? fs.map(f => ({ cat, file: f, title: nice(f) })) : [1, 2, 3].map(n => ({ cat, file: "", title: "Add your work here" })));
-function nice(f) { return f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "); }
-const list = c => { let r = projects.filter(p => c === "all" || p.cat === c); if (!r.length) r = projects.filter(p => p.cat < 0); return r.map(card).join(""); };
-$("#filters").innerHTML = [["all", "All"], ...CONFIG.stages.map((s, i) => [i, s.lines.join(" ")])].map(([v, l], k) => `<button data-f="${v}" class="${k ? "" : "on"}">${l}</button>`).join("");
-$("#grid").innerHTML = list("all");
-const panel = $("#panel");
+  const f = p.file || (p.images && p.images[0]) || "";
+  const media = !f ? "" : isVid(f) ? `<video src="${esc(path(f))}" autoplay muted loop playsinline preload="metadata"></video>` : isPdf(f) ? "" : `<img src="${esc(path(f))}" alt="${esc(p.title)}" loading="lazy">`;
+  return `<article class="card${p.i >= 0 ? "" : " soon"}" style="${bg}"${p.i >= 0 ? ` data-p="${p.i}"` : ""}>${media}<div><b>${esc(p.title)}</b><span>${tagOf(p)}${p.year ? " · " + esc(p.year) : ""}</span></div></article>`; };
+const list = c => {
+  if (state === "loading") return [0, 1, 2].map(() => card({ i: -1, cat: -1, title: "Loading…", images: [] })).join("");
+  const r = projects.filter(p => c === "all" || p.cat === c);
+  return r.length ? r.map(card).join("") : `<p class="empty">${state === "error" ? "Couldn’t load the projects. Please refresh." : "No projects here yet."}</p>`;
+};
+const refreshGrid = () => { const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all"); };
+
+const q = t => fetch(`${SB}/rest/v1/${t}`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : Promise.reject());
+async function loadDB() {
+  try {
+    const [s, c, p, im] = await Promise.all([q("site_settings?select=*"), q("categories?select=*&order=sort"), q("projects?select=*&order=sort"), q("project_images?select=*&order=sort")]);
+    const T = {}; s.forEach(r => { if (r.value != null && r.value !== "") T[r.key] = r.value; });
+    const one = v => String(v).replace(/\s*\n\s*/g, " ").trim();
+    const nm = T.logo_text || T.name; if (nm) CONFIG.name = one(nm);
+    if (T.email) CONFIG.email = T.email;
+    const wa = String(T.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
+    const soc = [["Instagram", T.instagram], ["Behance", T.behance], ["WhatsApp", wa ? "https://wa.me/" + wa : ""]].filter(x => x[1]);
+    if (soc.length) CONFIG.socials = soc;
+    CONFIG.intro.title = one(T.hero_title || T.name || CONFIG.name);
+    CONFIG.intro.sub = one(T.hero_role || T.role || CONFIG.intro.sub);
+    document.title = CONFIG.intro.title + " — " + CONFIG.intro.sub;
+    // categories -> the 4 sections (by their order in the admin panel)
+    const cats = c.slice(0, S);
+    cats.forEach((x, i) => { const w = String(x.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return;
+      const h = Math.ceil(w.length / 2); CONFIG.stages[i].lines = w.length > 2 ? [w.slice(0, h).join(" "), w.slice(h).join(" ")] : w;
+      if (x.sub) CONFIG.stages[i].desc = x.sub; });
+    const idx = new Map(cats.map((x, i) => [x.id, i]));
+    projects = p.map(y => ({ ...y, cat: idx.has(y.category_id) ? idx.get(y.category_id) : -1, file: y.cover_url || "", images: im.filter(i => i.project_id === y.id).map(i => i.url).filter(Boolean) }))
+      .sort((a, b) => (a.cat < 0 ? 99 : a.cat) - (b.cat < 0 ? 99 : b.cat)).map((y, i) => ({ ...y, i }));
+    state = "ok";
+  } catch (e) { console.warn("load failed", e); state = "error"; }
+  applyStatic(); buildStages(); refreshGrid();
+}
+
+// ---- visit analytics (same tables/functions as the old site; no IP stored)
+const store = (k, v, s) => { try { const o = s ? sessionStorage : localStorage; if (v === undefined) return o.getItem(k); o.setItem(k, v); } catch (e) { return null; } };
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === "x" ? r : r & 3 | 8).toString(16); });
+const skipTrack = () => store("ht_skip") === "1" || navigator.webdriver || /bot|crawl|spider|slurp|preview|headless/i.test(navigator.userAgent);
+const rpc = (fn, body, keep) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", keepalive: !!keep, headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
+let CTRY = null;
+function country() { return CTRY || (CTRY = (async () => { const c = store("ht_cc", undefined, 1); if (c) return c;
+  const get = async u => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500); try { return await (await fetch(u, { signal: ctl.signal })).json(); } finally { clearTimeout(t); } };
+  let cc = ""; try { cc = (await get("https://api.country.is/")).country; } catch (e) {}
+  if (!cc) try { cc = (await get("https://ipapi.co/json/")).country_code; } catch (e) {}
+  cc = /^[A-Z]{2}$/.test(cc || "") ? cc : ""; if (cc) store("ht_cc", cc, 1); return cc; })()); }
+let TV = { id: null, acc: 0, since: 0, sent: 0 };
+const tvTick = () => { TV.since = document.visibilityState === "visible" ? Date.now() : 0; };
+function tvFlush() { if (!TV.id) return; if (TV.since) { TV.acc += Date.now() - TV.since; TV.since = 0; }
+  const s = Math.round(TV.acc / 1000); if (s > 0 && s !== TV.sent) { TV.sent = s; rpc("track_duration", { p_id: TV.id, p_secs: s }, true); } }
+document.addEventListener("visibilitychange", () => { document.visibilityState === "hidden" ? tvFlush() : tvTick(); });
+addEventListener("pagehide", tvFlush);
+function track(kind, title, cat = "", pid = "") {
+  if (skipTrack()) return; tvFlush();
+  const id = uid(); TV = { id, acc: 0, since: 0, sent: 0 }; tvTick();
+  let vid = store("ht_vid"); if (!vid) { vid = uid(); store("ht_vid", vid); }
+  let sid = store("ht_sid", undefined, 1); if (!sid) { sid = uid(); store("ht_sid", sid, 1); }
+  let ref = ""; try { const r = new URL(document.referrer); if (r.host !== location.host) ref = r.host; } catch (e) {}
+  const dev = /iPad|Tablet/i.test(navigator.userAgent) ? "tablet" : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? "mobile" : "desktop";
+  country().then(cc => rpc("track_view", { p_id: id, p_visitor: vid, p_session: sid, p_kind: kind, p_title: title, p_category: cat, p_project: String(pid || ""), p_country: cc, p_device: dev, p_referrer: ref }));
+}
+
+// ---- panel (category) + project page + lightbox, with Back support (browser/phone back button closes the top layer)
+const panel = $("#panel"), proj = $("#proj"); let LBC = null, depth = 0, curImgs = [];
+const push = () => history.pushState({ l: ++depth }, "");
+function lb(urls, i) {
+  const o = document.createElement("div"); o.className = "lb";
+  o.innerHTML = '<button class="lb-x" aria-label="Close">&#10005;</button><button class="lb-p" aria-label="Previous">&#8249;</button><img alt=""><button class="lb-n" aria-label="Next">&#8250;</button><div class="lb-c"></div>';
+  const im = o.querySelector("img"), c = o.querySelector(".lb-c");
+  const show = n => { i = (n + urls.length) % urls.length; im.src = urls[i]; c.textContent = (i + 1) + " / " + urls.length; };
+  const k = e => { if (e.key === "Escape") close(); else if (e.key === "ArrowRight") show(i + 1); else if (e.key === "ArrowLeft") show(i - 1); };
+  const close = () => { o.remove(); document.removeEventListener("keydown", k); LBC = null; };
+  if (urls.length < 2) o.querySelectorAll(".lb-p,.lb-n").forEach(b => b.remove());
+  o.querySelector(".lb-x").onclick = close;
+  const bp = o.querySelector(".lb-p"), bn = o.querySelector(".lb-n"); if (bp) bp.onclick = () => show(i - 1); if (bn) bn.onclick = () => show(i + 1);
+  o.onclick = e => { if (e.target === o) close(); };
+  let x0 = 0; o.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  o.addEventListener("touchend", e => { const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50 && urls.length > 1) show(i + (d < 0 ? 1 : -1)); });
+  show(i); document.addEventListener("keydown", k); document.body.appendChild(o); LBC = close;
+}
 function openPanel(i, e) {
   panel.style.setProperty("--x", e ? e.clientX / innerWidth * 100 + "%" : "74%"); panel.style.setProperty("--y", e ? e.clientY / innerHeight * 100 + "%" : "50%");
   $("#pEy").textContent = `0${i + 1} — ${CONFIG.stages[i].tag}`; $("#pTitle").textContent = CONFIG.stages[i].lines.join(" ");
   $("#pGrid").innerHTML = list(i); panel.scrollTop = 0; panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); lenis.stop(); $("#close").focus({ preventScroll: true });
+  push(); track("category", CONFIG.stages[i].lines.join(" "), CONFIG.stages[i].lines.join(" "));
 }
-function closePanel() { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); lenis.start(); }
+function shutPanel() { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); if (!proj.classList.contains("open")) lenis.start(); }
+function openProj(i) {
+  const p = projects[i]; if (!p) return;
+  const media = p.images.length ? p.images : (p.file ? [p.file] : []); curImgs = media.filter(u => !isVid(u) && !isPdf(u));
+  $("#prEy").textContent = catName(p); $("#prTitle").textContent = p.title;
+  $("#prMeta").textContent = [p.year, p.client, p.role].filter(Boolean).join("  ·  ");
+  $("#prDesc").textContent = p.description || "";
+  $("#prGrid").innerHTML = media.map(u => isVid(u) ? `<video src="${esc(u)}" controls playsinline preload="metadata"></video>` : isPdf(u) ? `<a class="pr-pdf" href="${esc(u)}" target="_blank" rel="noopener">PDF ↗</a>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" data-lb="${curImgs.indexOf(u)}">`).join("");
+  proj.scrollTop = 0; proj.classList.add("open"); proj.setAttribute("aria-hidden", "false"); lenis.stop(); $("#prClose").focus({ preventScroll: true });
+  push(); track("project", p.title, catName(p), p.id);
+}
+function shutProj() { proj.classList.remove("open"); proj.setAttribute("aria-hidden", "true"); if (!panel.classList.contains("open")) lenis.start(); }
+function closeTop() { if (proj.classList.contains("open")) shutProj(); else if (panel.classList.contains("open")) shutPanel(); }
+const back = () => depth > 0 ? history.back() : closeTop();
+addEventListener("popstate", () => { if (LBC) { LBC(); history.pushState({ l: depth }, ""); return; } if (depth > 0) { depth--; closeTop(); } });
 document.addEventListener("click", e => {
-  const o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), a = e.target.closest('a[href^="#"]');
-  if (o) openPanel(+o.dataset.open, e); else if (g) goStage(+g.dataset.go);
+  const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), pr = e.target.closest("[data-p]"), a = e.target.closest('a[href^="#"]');
+  if (l) lb(curImgs, +l.dataset.lb);
+  else if (o) openPanel(+o.dataset.open, e); else if (g) goStage(+g.dataset.go);
+  else if (pr) openProj(+pr.dataset.p);
   else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); }
   else if (a) { e.preventDefault(); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
 });
-$("#close").onclick = closePanel; addEventListener("keydown", e => e.key === "Escape" && closePanel());
+$("#close").onclick = back; $("#prClose").onclick = back;
+addEventListener("keydown", e => { if (e.key === "Escape" && !LBC && (panel.classList.contains("open") || proj.classList.contains("open"))) back(); });
 addEventListener("resize", size);
 if (matchMedia("(pointer:fine)").matches) addEventListener("pointermove", e => $("#glow").style.transform = `translate(${e.clientX}px,${e.clientY}px)`); else $("#glow").remove();
 
-// ---- auto-detect everything you uploaded to the GitHub repo (public repos, github.io)
-const MEDIA = /\.(jpe?g|png|webp|gif|avif|mp4|webm)$/i, SKIP = /^(frames|js|css|fonts|\.github)\/|^assets\/og\./i;
-const catOf = f => { const l = f.toLowerCase(); return /social|instagram|post|story|stories/.test(l) ? 0 : /logo|brand|identity/.test(l) ? 1 : /print|layout|brochure|flyer|poster|menu|magazine|book/.test(l) ? 2 : /motion|reel|anim|video|\.(mp4|webm)$/.test(l) ? 3 : -1; };
-async function scan() {
-  if (!CONFIG.autoScan || CONFIG.works.some(w => w.length)) return;
-  let repo = CONFIG.repo || new URLSearchParams(location.search).get("repo");
-  if (!repo && location.hostname.endsWith(".github.io")) { const u = location.hostname.split(".")[0], r = location.pathname.split("/")[1]; repo = u + "/" + (r && !/\.html?$/.test(r) ? r : u + ".github.io"); }
-  if (!repo) return;
-  try {
-    const key = "pf:" + repo, hit = JSON.parse(sessionStorage.getItem(key) || "null"); let paths = hit && Date.now() - hit.t < 6e5 ? hit.p : null;
-    if (!paths) { const info = await (await fetch(`https://api.github.com/repos/${repo}`)).json();
-      const tree = await (await fetch(`https://api.github.com/repos/${repo}/git/trees/${info.default_branch}?recursive=1`)).json();
-      paths = tree.tree.filter(n => n.type === "blob").map(n => n.path); sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), p: paths })); }
-    const dir = CONFIG.workDir.replace(/^\//, ""), inDir = paths.filter(p => p.startsWith(dir)), pool = inDir.length ? inDir : paths;
-    const found = pool.filter(p => MEDIA.test(p) && !SKIP.test(p)).map(p => ({ cat: catOf(p), file: p, title: nice(p) }));
-    if (!found.length) return;
-    projects = found; const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all");
-  } catch (e) { console.warn("work scan failed", e); }
-}
-size(); tick(); scan();
+applyStatic(); buildStages(); refreshGrid(); size(); tick(); loadDB(); track("home", "Home");
