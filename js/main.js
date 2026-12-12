@@ -3,20 +3,27 @@ const CONFIG = {
   name: "YOUR NAME",
   email: "hello@yourname.com",
   socials: [["Instagram", "https://instagram.com/"], ["Behance", "https://behance.net/"], ["LinkedIn", "https://linkedin.com/"]],
-  frames: 121, framePath: "frames/f_", // f_001.webp ...
+  frames: 241, framePath: "frames/f_", // f_001.webp ...
   // where each logo is clearest in the video (0 = start, 1 = end). Tune these to taste.
-  centers: [0.04, 0.40, 0.60, 0.86],
+  centers: [0, 0.175, 0.42, 0.67, 0.93], // intro, Ps, Ai, Id, Ae
+  intro: { title: "Portfolio", sub: "Graphic & Motion Designer" },
   stages: [
     { tag: "Ps", lines: ["Social", "Media"],     desc: "Campaigns, posts and ad creatives that stop the scroll." },
     { tag: "Ai", lines: ["Logo", "Identity"],    desc: "Marks and brand systems built to last." },
     { tag: "Id", lines: ["Print &", "Layout"],   desc: "Editorial, brochures and packaging with clear hierarchy." },
     { tag: "Ae", lines: ["Motion", "Graphics"],  desc: "Titles, reels and animated identities that move people." }
   ],
-  // img: "assets/work/your-image.jpg" — leave empty to show a gradient placeholder
-  projects: [0, 1, 2, 3].flatMap(c => [1, 2, 3].map(n => ({ cat: c, title: "Project " + n, year: "2026", img: "" })))
+  // Your work: file names inside workDir (or a full path). Order = Social, Logo, Print, Motion. .mp4/.webm play as looping video.
+  workDir: "assets/work/",
+  works: [
+    [],  // Social Media   e.g. "social-1.jpg", "social-2.jpg"
+    [],  // Logo & Identity
+    [],  // Print & Layout
+    []   // Motion Graphics e.g. "reel.mp4"
+  ]
 };
 /* ================================================== */
-const $ = s => document.querySelector(s), N = CONFIG.stages.length, SP = 40;
+const $ = s => document.querySelector(s), S = CONFIG.stages.length, M = S + 1, SP = 40;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
 const rm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const lenis = new Lenis({ smoothWheel: !rm, lerp: .09 });
@@ -25,69 +32,70 @@ const lenis = new Lenis({ smoothWheel: !rm, lerp: .09 });
 $("#brand").textContent = $("#fname").textContent = CONFIG.name; $("#yr").textContent = new Date().getFullYear();
 $("#mail").textContent = CONFIG.email; $("#mail").href = "mailto:" + CONFIG.email;
 $("#social").innerHTML = CONFIG.socials.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("");
-$("#stages").innerHTML = CONFIG.stages.map((s, i) => `<div class="stage future" aria-hidden="true">
-  <div class="idx"><span>0${i + 1} / 0${N} — ${s.tag}</span></div>
+$("#stages").innerHTML = `<div class="stage intro on"><h1 class="gel" data-t="${CONFIG.intro.title}">${CONFIG.intro.title}</h1><p class="sub">${CONFIG.intro.sub}</p></div>` + CONFIG.stages.map((s, i) => `<div class="stage future" aria-hidden="true">
+  <div class="idx"><span>0${i + 1} / 0${S} — ${s.tag}</span></div>
   <h2>${s.lines.map((l, k) => `<span class="ln"><span style="--i:${k + 1}">${l}</span></span>`).join("")}</h2>
   <p class="desc"><span style="--i:3">${s.desc}</span></p>
   <div class="cta"><span style="--i:4"><button data-open="${i}">Explore work <b>→</b></button></span></div></div>`).join("");
 const stages = [...document.querySelectorAll(".stage")];
-$("#dots").innerHTML = CONFIG.stages.map((s, i) => `<button data-go="${i}" aria-label="${s.lines.join(" ")}">${s.tag}</button>`).join("");
+$("#dots").innerHTML = CONFIG.stages.map((s, i) => `<button data-go="${i + 1}" aria-label="${s.lines.join(" ")}">${s.tag}</button>`).join("");
 
 // ---- wheel
-const R = 300, CX = R - 120, ticks = Array.from({ length: 90 }, (_, k) => { const a = k * 4 * Math.PI / 180, l = k % 10 ? 7 : 16;
-  return `<line x1="${R + (R - 1) * Math.cos(a)}" y1="${R + (R - 1) * Math.sin(a)}" x2="${R + (R - 1 - l) * Math.cos(a)}" y2="${R + (R - 1 - l) * Math.sin(a)}"/>`; }).join("");
-$("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.14)"/>
-  <g id="tk" stroke="rgba(255,255,255,.35)" style="transform-origin:${R}px ${R}px">${ticks}</g></svg>` +
-  CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i}" aria-label="${s.lines.join(" ")}" style="width:56px;height:56px">${s.tag}</button>`).join("");
-const wn = [...document.querySelectorAll(".wn")], tk = $("#tk");
+const R = 300, CX = R - 120;
+$("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.2)"/></svg>` +
+  CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i + 1}" aria-label="${s.lines.join(" ")}" style="width:56px;height:56px">${s.tag}</button>`).join("");
+const wn = [...document.querySelectorAll(".wn")];
 
 // ---- frames
 const frames = []; let loaded = 0;
 for (let i = 1; i <= CONFIG.frames; i++) {
-  const im = new Image(); im.src = `${CONFIG.framePath}${String(i).padStart(3, "0")}.webp`;
-  im.onload = im.onerror = () => { $("#pct").textContent = Math.round(++loaded / CONFIG.frames * 100);
+  const im = new Image(), k = i - 1; im.src = `${CONFIG.framePath}${String(i).padStart(3, "0")}.webp`;
+  im.onload = im.onerror = () => { if (im.width) createImageBitmap(im).then(b => frames[k] = b).catch(() => {}); $("#pct").textContent = Math.round(++loaded / CONFIG.frames * 100);
     if (loaded === CONFIG.frames) { setTimeout(() => $("#loader").classList.add("done"), 250); lastKey = ""; } };
   frames.push(im);
 }
 const cv = $("#cv"), ctx = cv.getContext("2d"); let W, H, lastKey = "";
 function size() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; lastKey = ""; }
 function draw(vp) {
-  const im = frames[Math.round(vp * (CONFIG.frames - 1))]; if (!im || !im.naturalWidth) return;
-  const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s, mob = innerWidth <= 800;
+  const f = vp * (CONFIG.frames - 1), i0 = Math.floor(f), t = f - i0, A = frames[i0], B = frames[Math.min(i0 + 1, CONFIG.frames - 1)]; if (!A || !A.width) return;
+  const s = Math.max(W / A.width, H / A.height), dw = A.width * s, dh = A.height * s, mob = innerWidth <= 800;
   const dx = W / dw < 1 ? clamp(W / 2 - .74 * dw, W - dw, 0) : (W - dw) / 2, dy = (H - dh) / 2 - (mob ? .1 * H : 0);
-  ctx.fillStyle = "#100e22"; ctx.fillRect(0, 0, W, H); ctx.drawImage(im, dx, dy, dw, dh);
+  ctx.globalAlpha = 1; ctx.fillStyle = "#100e22"; ctx.fillRect(0, 0, W, H); ctx.drawImage(A, dx, dy, dw, dh);
+  if (t > .01 && B && B.width) { ctx.globalAlpha = t; ctx.drawImage(B, dx, dy, dw, dh); ctx.globalAlpha = 1; } // cross-fade between frames = smooth morph
 }
 
 // ---- scroll -> stage coordinate with "holds" so every logo stays readable
 const seq = $("#seq"); let tgt = 0, cur = 0, act = -1, idle;
 const range = () => seq.offsetHeight - innerHeight;
-function map(s) { const x = s * (N - 1), i = Math.min(Math.floor(x), N - 2), e = clamp(((x - i) - .25) / .5), k = e * e * e * (e * (6 * e - 15) + 10); return [i + k, lerp(CONFIG.centers[i], CONFIG.centers[i + 1], k)]; }
+function map(s) { const x = s * (M - 1), i = Math.min(Math.floor(x), M - 2), e = clamp(((x - i) - .25) / .5), k = e * e * e * (e * (6 * e - 15) + 10); return [i + k, lerp(CONFIG.centers[i], CONFIG.centers[i + 1], k)]; }
 function tick() {
   requestAnimationFrame(tick);
-  cur = rm ? tgt : lerp(cur, tgt, .12); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
+  cur = rm ? tgt : lerp(cur, tgt, .1); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
   const [u, vp] = map(cur), key = cur.toFixed(5) + innerWidth; if (key === lastKey) return; lastKey = key;
   draw(vp);
   const a = Math.round(u);
-  if (a !== act) { act = a; stages.forEach((el, i) => { el.className = "stage " + (i < a ? "past" : i > a ? "future" : "on"); el.setAttribute("aria-hidden", i !== a); });
+  if (a !== act) { act = a; stages.forEach((el, i) => { el.className = "stage" + (i ? "" : " intro") + " " + (i < a ? "past" : i > a ? "future" : "on"); el.setAttribute("aria-hidden", i !== a); });
     document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("act", +b.dataset.go === a)); }
-  tk.style.transform = `rotate(${-u * SP}deg)`;
-  wn.forEach((b, i) => { const d = i - u, p = d * SP * Math.PI / 180, c = Math.abs(d);
+  wn.forEach((b, i) => { const d = i + 1 - u, p = d * SP * Math.PI / 180, c = Math.abs(d);
     b.style.left = CX - R * Math.cos(p) + "px"; b.style.top = -R * Math.sin(p) + "px";
     b.style.transform = `translate(-50%,-50%) scale(${1 - clamp(c) * .38})`; b.style.opacity = c > 2.3 ? 0 : 1 - clamp(c) * .5; });
 }
-const goStage = (i, dur = 1.8) => lenis.scrollTo(seq.offsetTop + i / (N - 1) * range(), { duration: dur });
+const goStage = (i, dur = 1.8) => lenis.scrollTo(seq.offsetTop + i / (M - 1) * range(), { duration: dur });
 lenis.on("scroll", ({ scroll }) => {
   tgt = clamp((scroll - seq.offsetTop) / range());
   clearTimeout(idle); // gentle magnetic snap when the user stops mid-transition
   if (scroll > seq.offsetTop + 4 && scroll < seq.offsetTop + range() - 4 && !panel.classList.contains("open"))
-    idle = setTimeout(() => { const [u] = map(tgt); if (Math.abs(u - Math.round(u)) > .06) goStage(Math.round(u), 1); }, 260);
+    idle = setTimeout(() => { const [u] = map(tgt); if (Math.abs(u - Math.round(u)) > .06) goStage(Math.round(u), 1.3); }, 380);
 });
 (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
 
 // ---- project cards, filters, panel
-const card = (p, i) => `<article class="card" style="--g:linear-gradient(135deg,hsl(${250 + p.cat * 30} 70% 42%),hsl(${300 + p.cat * 25} 75% 26%))">
-  ${p.img ? `<img src="${p.img}" alt="${p.title}" loading="lazy">` : ""}<div><b>${p.title}</b><span>${CONFIG.stages[p.cat].tag} · ${p.year}</span></div></article>`;
-const list = c => CONFIG.projects.filter(p => c === "all" || p.cat === c).map(card).join("");
+const isVid = f => /\.(mp4|webm)$/i.test(f), path = f => f.includes("/") ? f : CONFIG.workDir + f;
+const card = p => { const bg = `--g:linear-gradient(135deg,hsl(${250 + p.cat * 30} 70% 42%),hsl(${300 + p.cat * 25} 75% 26%))`;
+  const media = !p.file ? "" : isVid(p.file) ? `<video src="${path(p.file)}" autoplay muted loop playsinline preload="metadata"></video>` : `<img src="${path(p.file)}" alt="${p.title}" loading="lazy">`;
+  return `<article class="card" style="${bg}">${media}<div><b>${p.title}</b><span>${CONFIG.stages[p.cat].tag}</span></div></article>`; };
+const projects = CONFIG.works.flatMap((fs, cat) => fs.length ? fs.map(f => ({ cat, file: f, title: f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") })) : [1, 2, 3].map(n => ({ cat, file: "", title: "Add your work here" })));
+const list = c => projects.filter(p => c === "all" || p.cat === c).map(card).join("");
 $("#filters").innerHTML = [["all", "All"], ...CONFIG.stages.map((s, i) => [i, s.lines.join(" ")])].map(([v, l], k) => `<button data-f="${v}" class="${k ? "" : "on"}">${l}</button>`).join("");
 $("#grid").innerHTML = list("all");
 const panel = $("#panel");
