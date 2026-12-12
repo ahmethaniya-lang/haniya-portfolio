@@ -6,12 +6,12 @@ const CONFIG = {
   frames: 241, framePath: "frames/f_", // f_001.webp ...
   // where each logo is clearest in the video (0 = start, 1 = end). Tune these to taste.
   centers: [0, 0.175, 0.42, 0.67, 0.93], // intro, Ps, Ai, Id, Ae
-  intro: { title: "Portfolio", sub: "Graphic & Motion Designer" },
+  intro: { title: "Ahmed Haniya", sub: "Art Director & Designer" },
   stages: [
-    { tag: "Ps", lines: ["Social", "Media"],     desc: "Campaigns, posts and ad creatives that stop the scroll." },
-    { tag: "Ai", lines: ["Logo", "Identity"],    desc: "Marks and brand systems built to last." },
-    { tag: "Id", lines: ["Print &", "Layout"],   desc: "Editorial, brochures and packaging with clear hierarchy." },
-    { tag: "Ae", lines: ["Motion", "Graphics"],  desc: "Titles, reels and animated identities that move people." }
+    { tag: "Ps", lines: ["Social", "Media"], desc: "Campaigns, posts and ad creatives that stop the scroll." },
+    { tag: "Ai", lines: ["Logos"],           desc: "Marks and brand systems built to last." },
+    { tag: "Id", lines: ["Profiles"],         desc: "Company profiles with clear hierarchy and presence." },
+    { tag: "Ae", lines: ["Video"],            desc: "Titles, reels and animated identities that move people." }
   ],
   // Your work: file names inside workDir (or a full path). Order = Social, Logo, Print, Motion. .mp4/.webm play as looping video.
   repo: "",          // "username/repo" — leave empty to auto-detect on github.io
@@ -51,26 +51,32 @@ function buildStages() {
   $("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.2)"/></svg>` +
     CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i + 1}" aria-label="${esc(s.lines.join(" "))}" style="width:56px;height:56px">${s.tag}</button>`).join("");
   wn = [...document.querySelectorAll(".wn")];
-  $("#filters").innerHTML = [["all", "All"], ...CONFIG.stages.map((s, i) => [i, s.lines.join(" ")])].map(([v, l], k) => `<button data-f="${v}" class="${k ? "" : "on"}">${esc(l)}</button>`).join("");
   act = -1; lastKey = "";
 }
 
-// ---- frames
-const frames = []; let loaded = 0;
-for (let i = 1; i <= CONFIG.frames; i++) {
-  const im = new Image(), k = i - 1; im.src = `${CONFIG.framePath}${String(i).padStart(3, "0")}.webp`;
-  im.onload = im.onerror = () => { if (im.width) createImageBitmap(im).then(b => frames[k] = b).catch(() => {}); $("#pct").textContent = Math.round(++loaded / CONFIG.frames * 100);
-    if (loaded === CONFIG.frames) { setTimeout(() => $("#loader").classList.add("done"), 250); lastKey = ""; } };
-  frames.push(im);
-}
+// ---- frames: loaded coarse -> fine so the page is usable after ~16 tiny requests; the rest fill in behind the scenes
+const LITE = innerWidth <= 800 || (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ""))), STEP = LITE ? 2 : 1, NF = CONFIG.frames;
+if (LITE) { const an = document.querySelector("#liquid animate"); if (an) an.remove(); } // animated SVG filter is heavy on phones
+const frames = new Array(NF), order = [];
+for (const s of [16, 8, 4, 2, 1]) for (let k = 0; k < NF; k += s) if (k % STEP === 0 && !order.includes(k)) order.push(k);
+const coarse = order.filter(k => k % 16 === 0).length; let qi = 0, cg = 0, hid = false;
+const hideLoader = () => { if (hid) return; hid = true; $("#loader").classList.add("done"); };
+setTimeout(hideLoader, 4000);
+function pump() { if (qi >= order.length) return; const k = order[qi++], im = new Image(); im.decoding = "async";
+  const fin = () => { if (k % 16 === 0) { $("#pct").textContent = Math.min(100, Math.round(++cg / coarse * 100)); if (cg >= coarse) hideLoader(); } lastKey = ""; pump(); };
+  im.onload = () => { frames[k] = im; fin(); }; im.onerror = fin; im.src = `${CONFIG.framePath}${String(k + 1).padStart(3, "0")}.webp`; }
+for (let w = 0; w < 6; w++) pump();
 const cv = $("#cv"), ctx = cv.getContext("2d"); let W, H, lastKey = "";
-function size() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; lastKey = ""; }
+function size() { const d = Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; lastKey = ""; }
+const okf = k => frames[k] && frames[k].naturalWidth, near = (k, d) => { for (; k >= 0 && k < NF; k += d) if (okf(k)) return k; return -1; };
 function draw(vp) {
-  const f = vp * (CONFIG.frames - 1), i0 = Math.floor(f), t = f - i0, A = frames[i0], B = frames[Math.min(i0 + 1, CONFIG.frames - 1)]; if (!A || !A.width) return;
-  const s = Math.max(W / A.width, H / A.height), dw = A.width * s, dh = A.height * s, mob = innerWidth <= 800;
+  const f = vp * (NF - 1), i0 = Math.floor(f); let a = near(i0, -1); if (a < 0) a = near(i0, 1); if (a < 0) return;
+  let b = near(Math.min(i0 + 1, NF - 1), 1); if (b < 0) b = a;
+  const t = b > a ? clamp((f - a) / (b - a)) : 0, A = frames[a], B = frames[b], aw = A.naturalWidth, ah = A.naturalHeight;
+  const s = Math.max(W / aw, H / ah), dw = aw * s, dh = ah * s, mob = innerWidth <= 800;
   const dx = W / dw < 1 ? clamp(W / 2 - .74 * dw, W - dw, 0) : (W - dw) / 2, dy = (H - dh) / 2 - (mob ? .1 * H : 0);
   ctx.globalAlpha = 1; ctx.fillStyle = "#100e22"; ctx.fillRect(0, 0, W, H); ctx.drawImage(A, dx, dy, dw, dh);
-  if (t > .01 && B && B.width) { ctx.globalAlpha = t; ctx.drawImage(B, dx, dy, dw, dh); ctx.globalAlpha = 1; } // cross-fade between frames = smooth morph
+  if (t > .01 && B !== A) { ctx.globalAlpha = t; ctx.drawImage(B, dx, dy, dw, dh); ctx.globalAlpha = 1; } // cross-fade between frames = smooth morph
 }
 
 // ---- scroll -> stage coordinate with "holds" so every logo stays readable
@@ -135,7 +141,12 @@ const list = c => {
   const r = projects.filter(p => c === "all" || p.cat === c);
   return r.length ? r.map(card).join("") : `<p class="empty">${state === "error" ? "Couldn’t load the projects. Please refresh." : "No projects here yet."}</p>`;
 };
-const refreshGrid = () => { const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all"); thumbs($("#grid")); };
+// 4 glass "pill" cards (one per category) under the hero
+const coverOf = i => { const s = CONFIG.stages[i], pool = [s.cover, ...projects.filter(p => p.cat === i).flatMap(p => [p.file, ...p.images])]; return pool.find(u => u && !isVid(u) && !isPdf(u)) || ""; };
+function renderPills() {
+  $("#pills").innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length, c = coverOf(i), nm = s.lines.join(" ");
+    return `<button class="pill pl${i}" data-open="${i}" aria-label="${esc(nm)}"><span class="pl-bg">${c ? `<img src="${esc(path(c))}" alt="" loading="lazy" decoding="async">` : ""}</span><span class="pl-in"><small>0${i + 1}</small><b>${esc(nm)}</b><em>${state === "ok" ? (n ? n + (n === 1 ? " project" : " projects") : "Coming soon") : "&nbsp;"}</em><i>→</i></span></button>`; }).join("");
+}
 
 const q = t => fetch(`${SB}/rest/v1/${t}`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : Promise.reject());
 async function loadDB() {
@@ -153,15 +164,15 @@ async function loadDB() {
     document.title = CONFIG.intro.title + " — " + CONFIG.intro.sub;
     // categories -> the 4 sections (by their order in the admin panel)
     const cats = c.slice(0, S);
-    cats.forEach((x, i) => { const w = String(x.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return;
+    cats.forEach((x, i) => { CONFIG.stages[i].cover = x.cover_url || ""; const w = String(x.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length || !/[A-Za-z]/.test(x.name)) return;
       const h = Math.ceil(w.length / 2); CONFIG.stages[i].lines = w.length > 2 ? [w.slice(0, h).join(" "), w.slice(h).join(" ")] : w;
-      if (x.sub) CONFIG.stages[i].desc = x.sub; });
+      if (x.sub && /[A-Za-z]/.test(x.sub)) CONFIG.stages[i].desc = x.sub; });
     const idx = new Map(cats.map((x, i) => [x.id, i]));
     projects = p.map(y => ({ ...y, cat: idx.has(y.category_id) ? idx.get(y.category_id) : -1, file: y.cover_url || "", images: im.filter(i => i.project_id === y.id).map(i => i.url).filter(Boolean) }))
       .sort((a, b) => (a.cat < 0 ? 99 : a.cat) - (b.cat < 0 ? 99 : b.cat)).map((y, i) => ({ ...y, i }));
     state = "ok";
   } catch (e) { console.warn("load failed", e); state = "error"; }
-  applyStatic(); buildStages(); refreshGrid();
+  applyStatic(); buildStages(); renderPills();
 }
 
 // ---- visit analytics (same tables/functions as the old site; no IP stored)
@@ -237,11 +248,10 @@ function closeTop() { if (proj.classList.contains("open")) shutProj(); else if (
 const back = () => depth > 0 ? history.back() : closeTop();
 addEventListener("popstate", () => { if (LBC) { LBC(); history.pushState({ l: depth }, ""); return; } if (depth > 0) { depth--; closeTop(); } });
 document.addEventListener("click", e => {
-  const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), pr = e.target.closest("[data-p]"), a = e.target.closest('a[href^="#"]');
+  const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), pr = e.target.closest("[data-p]"), a = e.target.closest('a[href^="#"]');
   if (l) lb(curImgs, +l.dataset.lb);
   else if (o) openPanel(+o.dataset.open, e); else if (g) goStage(+g.dataset.go);
   else if (pr) openProj(+pr.dataset.p);
-  else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); thumbs($("#grid")); }
   else if (a) { e.preventDefault(); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
 });
 $("#close").onclick = back; $("#prClose").onclick = back;
@@ -249,4 +259,4 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !LBC && (panel.clas
 addEventListener("resize", size);
 if (matchMedia("(pointer:fine)").matches) addEventListener("pointermove", e => $("#glow").style.transform = `translate(${e.clientX}px,${e.clientY}px)`); else $("#glow").remove();
 
-applyStatic(); buildStages(); refreshGrid(); size(); tick(); loadDB(); track("home", "Home");
+applyStatic(); buildStages(); renderPills(); size(); tick(); loadDB(); track("home", "Home");

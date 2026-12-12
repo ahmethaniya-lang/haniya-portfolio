@@ -7,7 +7,11 @@
 <link rel="canonical" href="https://haniya-portfolio-delta.vercel.app/">
 <meta name="description" content="Portfolio of a graphic and motion designer: social media, logos, print and motion graphics.">
 <meta property="og:image" content="assets/og.jpg">
+<link rel="preconnect" href="https://kyumgelhzkblgtbxuyou.supabase.co" crossorigin>
+<link rel="preload" href="frames/f_001.webp" as="image" fetchpriority="high">
 <link rel="preload" href="fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -32,9 +36,10 @@
   </section>
 
   <section id="work">
+    <i class="wk-line" aria-hidden="true"></i><span class="wk-side" aria-hidden="true">Selected work</span>
     <p class="eyebrow">Selected work</p>
-    <div class="filters" id="filters"></div>
-    <div class="grid" id="grid"></div>
+    <h2 class="wk-h">Choose a <span class="out">category.</span></h2>
+    <div class="pills" id="pills"></div>
   </section>
 
   <section id="contact">
@@ -59,7 +64,7 @@
   <div class="pr-gal" id="prGrid"></div>
 </div>
 
-<script src="js/lenis.min.js"></script>
-<script src="js/main.js"></script>
+<script src="js/lenis.min.js" defer></script>
+<script src="js/main.js" defer></script>
 </body>
 </html>
