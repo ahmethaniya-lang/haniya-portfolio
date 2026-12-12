@@ -144,7 +144,8 @@ const list = c => {
 // 4 glass "pill" cards (one per category) under the hero
 const coverOf = i => { const s = CONFIG.stages[i], pool = [s.cover, ...projects.filter(p => p.cat === i).flatMap(p => [p.file, ...p.images])]; return pool.find(u => u && !isVid(u) && !isPdf(u)) || ""; };
 function renderPills() {
-  $("#pills").innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length, c = coverOf(i), nm = s.lines.join(" ");
+  const box = $("#pills"); if (!box) return;
+  box.innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length, c = coverOf(i), nm = s.lines.join(" ");
     return `<button class="pill pl${i}" data-open="${i}" aria-label="${esc(nm)}"><span class="pl-bg">${c ? `<img src="${esc(path(c))}" alt="" loading="lazy" decoding="async">` : ""}</span><span class="pl-in"><small>0${i + 1}</small><b>${esc(nm)}</b><em>${state === "ok" ? (n ? n + (n === 1 ? " project" : " projects") : "Coming soon") : "&nbsp;"}</em><i>→</i></span></button>`; }).join("");
 }
 
