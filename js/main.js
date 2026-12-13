@@ -78,14 +78,30 @@ function draw(vp) {
 const bub = $("#bub"), bBl = [...bub.querySelectorAll(".bl")], bGl = bub.querySelector(".glass:not(.e)"), bGl2 = bub.querySelector(".glass.e"), bIc = [...bub.querySelectorAll(".glass svg")];
 let bubOn = 0, bubIc = -1;
 const ez = t => t * t * (3 - 2 * t);
+let lay = null;
+// random spots around the logo (never over the letters, the text block, the nav or the section wheel); new spots every time a section is reached
+function pickLayout(a, lx, ly, L, D, D2, mob, iw, ih) {
+  const ax = .58 * L, ay = .41 * L, st = stages[a] ? stages[a].getBoundingClientRect() : null, rnd = Math.random;
+  const zx0 = 12, zx1 = iw - (mob ? 12 : 110), zy0 = 76, zy1 = ih - (mob ? 110 : 70);
+  const k1 = .9 + rnd() * .25, k2 = .8 + rnd() * .45, r1 = D * k1 / 2, r2 = D2 * k2 / 2;
+  const ok = (x, y, r) => x - r >= zx0 && x + r <= zx1 && y - r >= zy0 && y + r <= zy1
+    && Math.hypot(Math.max(Math.abs(x - lx) - ax, 0), Math.max(Math.abs(y - ly) - ay, 0)) >= r + .05 * L
+    && (!st || Math.hypot(Math.max(st.left - 12 - x, 0, x - st.right - 12), Math.max(st.top - 12 - y, 0, y - st.bottom - 12)) >= r);
+  const pt = r => { for (let i = 0; i < 70; i++) { const th = rnd() * 6.2832, g = r + L * (.06 + rnd() * .3), c = Math.cos(th), s = Math.sin(th),
+      t = Math.min((ax + g) / (Math.abs(c) || 1e-6), (ay + g) / (Math.abs(s) || 1e-6)), x = lx + c * t, y = ly + s * t; if (ok(x, y, r)) return [x, y]; } return null; };
+  let q1 = pt(r1) || [Math.max(lx - L * .42, r1 + 14), Math.max(ly - L * .66, r1 + 76)], q2 = null;
+  for (let i = 0; i < 40 && !q2; i++) { const q = pt(r2); if (q && Math.hypot(q[0] - q1[0], q[1] - q1[1]) >= r1 + r2 + .05 * L) q2 = q; }
+  q2 = q2 || [Math.min(lx + L * .36, iw - r2 - 14), Math.max(ly - L * .6, r2 + 76)];
+  return { k1, k2, t1: [(q1[0] - lx) / L, (q1[1] - ly) / L], t2: [(q2[0] - lx) / L, (q2[1] - ly) / L] };
+}
 function bubble(u) {
   const a = Math.round(u), p = a >= 1 && a <= bIc.length ? clamp(1 - Math.abs(u - a) / .5) : 0;
-  if (p < .004) { if (bubOn) { bub.style.visibility = "hidden"; bubOn = 0; bubIc = -1; bIc.forEach(s => s.classList.remove("on")); } return; }
+  if (p < .004) { if (bubOn) { bub.style.visibility = "hidden"; bubOn = 0; lay = null; bubIc = -1; bIc.forEach(s => s.classList.remove("on")); } return; }
   const iw = innerWidth, ih = innerHeight, mob = iw <= 800, sc = Math.max(iw / 1280, ih / 720), dw = 1280 * sc, dh = 720 * sc;
   const dx = iw / dw < 1 ? clamp(iw / 2 - .74 * dw, iw - dw, 0) : (iw - dw) / 2, dy = (ih - dh) / 2 - (mob ? .1 * ih : 0);
   const L = .225 * dw, lx = dx + .75 * dw, ly = dy + .495 * dh, D = L * (mob ? .3 : .3), D2 = L * (mob ? .15 : .17), r2 = D2 / D;   // icon bubble + small empty bubble
-  const T1 = [Math.max(lx - L * (mob ? .4 : .42), D / 2 + 14), Math.max(ly - L * .66, D / 2 + 76)];                                  // upper-left, clear of the letters
-  const T2 = [Math.min(lx + L * (mob ? .3 : .36), iw - D2 / 2 - 14), Math.max(ly - L * (mob ? .58 : .6), D2 / 2 + 76)];            // upper-right (the old spot), smaller and empty
+  const key = a + ":" + iw + "x" + ih; if (!lay || lay.key !== key) { lay = pickLayout(a, lx, ly, L, D, D2, mob, iw, ih); lay.key = key; }
+  const T1 = [lx + lay.t1[0] * L, ly + lay.t1[1] * L], T2 = [lx + lay.t2[0] * L, ly + lay.t2[1] * L];
   const mk = T => { const vx = T[0] - lx, vy = T[1] - ly, len = Math.hypot(vx, vy) || 1, nx = vx / len, ny = vy / len, S0 = [lx + nx * L * .1, ly + ny * L * .1];
     const C = [(S0[0] + T[0]) / 2 + ny * len * .18, (S0[1] + T[1]) / 2 - nx * len * .18];
     return { S0, bz: (t, o = 0) => { const k = 1 - t; return [k * k * S0[0] + 2 * k * t * C[0] + t * t * T[0] + ny * o, k * k * S0[1] + 2 * k * t * C[1] + t * t * T[1] - nx * o]; } }; };
@@ -95,11 +111,11 @@ function bubble(u) {
   bub.style.cssText = `visibility:visible;left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;font-size:${D}px`; bubOn = 1;
   const put = (el, pt, s) => el.style.transform = `translate(${pt[0] - x0}px,${pt[1] - y0}px) translate(-50%,-50%) scale(${s})`;
   const tm = ez(clamp((p - .1) / .9)), sm = .12 + .88 * ez(clamp((p - .05) / .75)), pm = A1.bz(tm);
-  put(bBl[0], pm, sm); put(bGl, pm, sm); bGl.style.opacity = ez(clamp((p - .3) / .5));
+  put(bBl[0], pm, sm * lay.k1); put(bGl, pm, sm * lay.k1); bGl.style.opacity = ez(clamp((p - .3) / .5));
   for (let k = 1; k <= 3; k++) put(bBl[k], A1.bz(clamp(tm - .3 * k * (1 - ez(p))), (k % 2 ? 1 : -1) * L * .04 * Math.sin(Math.PI * p)), (.4 - .08 * k) * Math.sin(Math.PI * p));
-  const tq = ez(clamp((p - .22) / .78)), sq = (.12 + .88 * ez(clamp((p - .18) / .7))) * r2, pq = A2.bz(tq);   // empty bubble pops a little later
+  const tq = ez(clamp((p - .22) / .78)), sq = (.12 + .88 * ez(clamp((p - .18) / .7))) * r2 * lay.k2, pq = A2.bz(tq);   // empty bubble pops a little later
   put(bBl[4], pq, sq); put(bGl2, pq, sq); bGl2.style.opacity = ez(clamp((p - .45) / .5));
-  put(bBl[5], A2.bz(clamp(tq - .3 * (1 - ez(p)))), .34 * r2 * Math.sin(Math.PI * p) * 1.6);
+  put(bBl[5], A2.bz(clamp(tq - .3 * (1 - ez(p)))), .34 * r2 * lay.k2 * Math.sin(Math.PI * p) * 1.6);
   const ix = a - 1;
   if (p > .72) { if (bubIc !== ix) { bIc.forEach((s, i) => s.classList.toggle("on", i === ix)); bubIc = ix; } }
   else if (bubIc !== -1) { bIc.forEach(s => s.classList.remove("on")); bubIc = -1; }
