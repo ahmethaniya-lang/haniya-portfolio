@@ -73,6 +73,32 @@ function draw(vp) {
   if (t > .01 && B && B.width) { ctx.globalAlpha = t; ctx.drawImage(B, dx, dy, dw, dh); ctx.globalAlpha = 1; } // cross-fade between frames = smooth morph
 }
 
+
+// ---- liquid glass bubble: pinches off the logo and carries the tool icon (Ps brush, Ai pen, Id layout, Ae video)
+const bub = $("#bub"), bBl = [...bub.querySelectorAll(".bl")], bGl = bub.querySelector(".glass"), bIc = [...bub.querySelectorAll(".glass svg")];
+let bubOn = 0, bubIc = -1;
+const ez = t => t * t * (3 - 2 * t);
+function bubble(u) {
+  const a = Math.round(u), p = a >= 1 && a <= bIc.length ? clamp(1 - Math.abs(u - a) / .5) : 0;
+  if (p < .004) { if (bubOn) { bub.style.visibility = "hidden"; bubOn = 0; bubIc = -1; bIc.forEach(s => s.classList.remove("on")); } return; }
+  const iw = innerWidth, ih = innerHeight, mob = iw <= 800, sc = Math.max(iw / 1280, ih / 720), dw = 1280 * sc, dh = 720 * sc;
+  const dx = iw / dw < 1 ? clamp(iw / 2 - .74 * dw, iw - dw, 0) : (iw - dw) / 2, dy = (ih - dh) / 2 - (mob ? .1 * ih : 0);
+  const L = .225 * dw, lx = dx + .75 * dw, ly = dy + .495 * dh, D = L * (mob ? .4 : .44);       // logo centre/width inside the frame, bubble diameter
+  const tx = Math.min(lx + L * (mob ? .12 : .36), iw - D / 2 - 16), ty = Math.max(ly - L * (mob ? .6 : .64), D / 2 + 84);
+  const vx = tx - lx, vy = ty - ly, len = Math.hypot(vx, vy) || 1, nx = vx / len, ny = vy / len;
+  const S0 = [lx + nx * L * .1, ly + ny * L * .1], T = [tx, ty], C = [(S0[0] + T[0]) / 2 + ny * len * .18, (S0[1] + T[1]) / 2 - nx * len * .18];
+  const bz = (t, o = 0) => { const k = 1 - t; return [k * k * S0[0] + 2 * k * t * C[0] + t * t * T[0] + ny * o, k * k * S0[1] + 2 * k * t * C[1] + t * t * T[1] - nx * o]; };
+  const pad = D * .9 + 20, x0 = Math.min(S0[0], T[0]) - pad, y0 = Math.min(S0[1], T[1]) - pad;
+  bub.style.cssText = `visibility:visible;left:${x0}px;top:${y0}px;width:${Math.abs(T[0] - S0[0]) + 2 * pad}px;height:${Math.abs(T[1] - S0[1]) + 2 * pad}px;font-size:${D}px`; bubOn = 1;
+  const put = (el, pt, s) => el.style.transform = `translate(${pt[0] - x0}px,${pt[1] - y0}px) translate(-50%,-50%) scale(${s})`;
+  const tm = ez(clamp((p - .1) / .9)), sm = .12 + .88 * ez(clamp((p - .05) / .75)), pm = bz(tm);
+  put(bBl[0], pm, sm); put(bGl, pm, sm); bGl.style.opacity = ez(clamp((p - .3) / .5));
+  for (let k = 1; k <= 3; k++) put(bBl[k], bz(clamp(tm - .3 * k * (1 - ez(p))), (k % 2 ? 1 : -1) * L * .05 * Math.sin(Math.PI * p)), (.36 - .07 * k) * Math.sin(Math.PI * p));
+  const ix = a - 1;
+  if (p > .72) { if (bubIc !== ix) { bIc.forEach((s, i) => s.classList.toggle("on", i === ix)); bubIc = ix; } }
+  else if (bubIc !== -1) { bIc.forEach(s => s.classList.remove("on")); bubIc = -1; }
+}
+
 // ---- scroll -> stage coordinate with "holds" so every logo stays readable
 const seq = $("#seq"); let tgt = 0, cur = 0, act = -1, idle;
 const range = () => seq.offsetHeight - innerHeight;
@@ -81,7 +107,7 @@ function tick() {
   requestAnimationFrame(tick);
   cur = rm ? tgt : lerp(cur, tgt, .1); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
   const [u, vp] = map(cur), key = cur.toFixed(5) + innerWidth; if (key === lastKey) return; lastKey = key;
-  draw(vp);
+  draw(vp); bubble(u);
   const a = Math.round(u);
   if (a !== act) { act = a; stages.forEach((el, i) => { el.className = "stage" + (i ? "" : " intro") + " " + (i < a ? "past" : i > a ? "future" : "on"); el.setAttribute("aria-hidden", i !== a); });
     document.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("act", +b.dataset.go === a)); }
@@ -106,14 +132,14 @@ const tagOf = p => p.cat < 0 ? "Work" : CONFIG.stages[p.cat].tag;
 const catName = p => p.cat < 0 ? "Work" : CONFIG.stages[p.cat].lines.join(" ");
 const card = p => { const bg = `--g:linear-gradient(135deg,hsl(${250 + (p.cat + 1) * 30} 70% 42%),hsl(${300 + (p.cat + 1) * 25} 75% 26%))`;
   const f = p.file || (p.images && p.images[0]) || "";
-  const media = !f ? "" : isVid(f) ? `<video src="${esc(path(f))}" autoplay muted loop playsinline preload="metadata"></video>` : isPdf(f) ? "" : `<img src="${esc(path(f))}" alt="${esc(p.title)}" loading="lazy">`;
+  const media = !f ? "" : isVid(f) ? `<video src="${esc(path(f))}" autoplay muted loop playsinline preload="metadata"></video>` : isPdf(f) ? `<canvas class="pdfc" data-pdft="${esc(path(f))}"></canvas><em class="pdfb">PDF</em>` : `<img src="${esc(path(f))}" alt="${esc(p.title)}" loading="lazy">`;
   return `<article class="card${p.i >= 0 ? "" : " soon"}" style="${bg}"${p.i >= 0 ? ` data-p="${p.i}"` : ""}>${media}<div><b>${esc(p.title)}</b><span>${tagOf(p)}${p.year ? " · " + esc(p.year) : ""}</span></div></article>`; };
 const list = c => {
   if (state === "loading") return [0, 1, 2].map(() => card({ i: -1, cat: -1, title: "Loading…", images: [] })).join("");
   const r = projects.filter(p => c === "all" || p.cat === c);
   return r.length ? r.map(card).join("") : `<p class="empty">${state === "error" ? "Couldn’t load the projects. Please refresh." : "No projects here yet."}</p>`;
 };
-const refreshGrid = () => { const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all"); };
+const refreshGrid = () => { const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all"); hydrate(); };
 
 const q = t => fetch(`${SB}/rest/v1/${t}`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : Promise.reject());
 async function loadDB() {
@@ -169,6 +195,39 @@ function track(kind, title, cat = "", pid = "") {
   country().then(cc => rpc("track_view", { p_id: id, p_visitor: vid, p_session: sid, p_kind: kind, p_title: title, p_category: cat, p_project: String(pid || ""), p_country: cc, p_device: dev, p_referrer: ref }));
 }
 
+
+// ---- in-site PDF viewer (pdf.js, loaded only when needed) + video embeds: nothing opens in a new tab
+const embed = u => { let m; if (m = String(u).match(/(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([\w-]{11})/)) return "https://www.youtube-nocookie.com/embed/" + m[1];
+  if (m = String(u).match(/vimeo\.com\/(?:video\/)?(\d+)/)) return "https://player.vimeo.com/video/" + m[1]; return ""; };
+let pdfP = null, curTitle = "";
+const loadPdf = () => pdfP || (pdfP = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/pdf.min.js";
+  s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = "js/pdf.worker.min.js"; ok(pdfjsLib); }; s.onerror = () => { pdfP = null; no(); }; document.head.appendChild(s); }));
+async function pdfThumb(cv) {
+  cv.dataset.d = 1;
+  try { const doc = await (await loadPdf()).getDocument(cv.dataset.pdft).promise, pg = await doc.getPage(1), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: Math.min(2, 640 / v0.width) });
+    cv.width = v.width; cv.height = v.height; const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, v.width, v.height);
+    await pg.render({ canvasContext: c, viewport: v }).promise; cv.classList.add("ok"); doc.destroy(); } catch (e) { cv.remove(); }
+}
+const hydrate = () => document.querySelectorAll("canvas[data-pdft]:not([data-d])").forEach(pdfThumb);
+async function openPdf(url, title) {
+  const o = document.createElement("div"); o.className = "pv"; o.innerHTML = '<div class="pv-h"><b></b><button class="pv-x" aria-label="Close">&#10005;</button></div><div class="pv-b" data-lenis-prevent><p class="pv-l">Loading…</p></div>';
+  o.querySelector("b").textContent = title || "PDF"; const body = o.querySelector(".pv-b"); let doc = null, io = null;
+  const k = e => { if (e.key === "Escape") close(); };
+  const close = () => { o.remove(); document.removeEventListener("keydown", k); LBC = null; if (io) io.disconnect(); if (doc) doc.destroy(); };
+  o.querySelector(".pv-x").onclick = close; document.addEventListener("keydown", k); document.body.appendChild(o); LBC = close;
+  try {
+    doc = await (await loadPdf()).getDocument(url).promise; body.innerHTML = "";
+    const r1 = (await doc.getPage(1)).getViewport({ scale: 1 }), dpr = Math.min(devicePixelRatio || 1, 2);
+    const draw1 = async (h, n) => { const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), w = Math.min(h.clientWidth || 900, 1100), v = pg.getViewport({ scale: w * dpr / v0.width });
+      const cv = document.createElement("canvas"); cv.width = v.width; cv.height = v.height; h.style.aspectRatio = v0.width + "/" + v0.height;
+      const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, v.width, v.height); await pg.render({ canvasContext: c, viewport: v }).promise; h.appendChild(cv); };
+    io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); draw1(en.target, +en.target.dataset.n).catch(() => {}); } }), { root: body, rootMargin: "900px 0px" });
+    for (let n = 1; n <= doc.numPages; n++) { const h = document.createElement("div"); h.className = "pv-p"; h.dataset.n = n; h.style.aspectRatio = r1.width + "/" + r1.height; body.appendChild(h); io.observe(h); }
+  } catch (e) { // pdf.js blocked / file not CORS-readable: still show it inside the site
+    body.innerHTML = `<iframe class="pv-f" src="${esc(url)}" title="PDF"></iframe><a class="pv-d" href="${esc(url)}" download>Download PDF</a>`;
+  }
+}
+
 // ---- panel (category) + project page + lightbox, with Back support (browser/phone back button closes the top layer)
 const panel = $("#panel"), proj = $("#proj"); let LBC = null, depth = 0, curImgs = [];
 const push = () => history.pushState({ l: ++depth }, "");
@@ -190,17 +249,17 @@ function lb(urls, i) {
 function openPanel(i, e) {
   panel.style.setProperty("--x", e ? e.clientX / innerWidth * 100 + "%" : "74%"); panel.style.setProperty("--y", e ? e.clientY / innerHeight * 100 + "%" : "50%");
   $("#pEy").textContent = `0${i + 1} — ${CONFIG.stages[i].tag}`; $("#pTitle").textContent = CONFIG.stages[i].lines.join(" ");
-  $("#pGrid").innerHTML = list(i); panel.scrollTop = 0; panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); lenis.stop(); $("#close").focus({ preventScroll: true });
+  $("#pGrid").innerHTML = list(i); hydrate(); panel.scrollTop = 0; panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); lenis.stop(); $("#close").focus({ preventScroll: true });
   push(); track("category", CONFIG.stages[i].lines.join(" "), CONFIG.stages[i].lines.join(" "));
 }
 function shutPanel() { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); if (!proj.classList.contains("open")) lenis.start(); }
 function openProj(i) {
   const p = projects[i]; if (!p) return;
-  const media = p.images.length ? p.images : (p.file ? [p.file] : []); curImgs = media.filter(u => !isVid(u) && !isPdf(u));
+  const media = p.images.length ? p.images : (p.file ? [p.file] : []); curImgs = media.filter(u => !isVid(u) && !isPdf(u) && !embed(u)); curTitle = p.title;
   $("#prEy").textContent = catName(p); $("#prTitle").textContent = p.title;
   $("#prMeta").textContent = [p.year, p.client, p.role].filter(Boolean).join("  ·  ");
   $("#prDesc").textContent = p.description || "";
-  $("#prGrid").innerHTML = media.map(u => isVid(u) ? `<video src="${esc(u)}" controls playsinline preload="metadata"></video>` : isPdf(u) ? `<a class="pr-pdf" href="${esc(u)}" target="_blank" rel="noopener">PDF ↗</a>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" data-lb="${curImgs.indexOf(u)}">`).join("");
+  $("#prGrid").innerHTML = media.map(u => embed(u) ? `<div class="pr-emb"><iframe src="${esc(embed(u))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : isVid(u) ? `<video src="${esc(u)}" controls playsinline webkit-playsinline preload="metadata"></video>` : isPdf(u) ? `<button class="pr-pdf" data-pdf="${esc(u)}" aria-label="Open PDF"><canvas data-pdft="${esc(u)}"></canvas><span>PDF · View</span></button>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" data-lb="${curImgs.indexOf(u)}">`).join(""); hydrate();
   proj.scrollTop = 0; proj.classList.add("open"); proj.setAttribute("aria-hidden", "false"); lenis.stop(); $("#prClose").focus({ preventScroll: true });
   push(); track("project", p.title, catName(p), p.id);
 }
@@ -209,11 +268,12 @@ function closeTop() { if (proj.classList.contains("open")) shutProj(); else if (
 const back = () => depth > 0 ? history.back() : closeTop();
 addEventListener("popstate", () => { if (LBC) { LBC(); history.pushState({ l: depth }, ""); return; } if (depth > 0) { depth--; closeTop(); } });
 document.addEventListener("click", e => {
-  const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), pr = e.target.closest("[data-p]"), a = e.target.closest('a[href^="#"]');
-  if (l) lb(curImgs, +l.dataset.lb);
+  const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), pr = e.target.closest("[data-p]"), pd = e.target.closest("[data-pdf]"), a = e.target.closest('a[href^="#"]');
+  if (pd) openPdf(pd.dataset.pdf, curTitle);
+  else if (l) lb(curImgs, +l.dataset.lb);
   else if (o) openPanel(+o.dataset.open, e); else if (g) goStage(+g.dataset.go);
   else if (pr) openProj(+pr.dataset.p);
-  else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); }
+  else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); hydrate(); }
   else if (a) { e.preventDefault(); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
 });
 $("#close").onclick = back; $("#prClose").onclick = back;

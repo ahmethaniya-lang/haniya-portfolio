@@ -100,3 +100,40 @@ footer{padding:30px clamp(20px,6vw,120px);color:var(--mut);font-size:.8rem;borde
 .lb button:hover{background:var(--fg);color:var(--bg)}
 .lb-x{top:20px;right:20px}.lb-p{left:16px;top:50%;transform:translateY(-50%)}.lb-n{right:16px;top:50%;transform:translateY(-50%)}
 .lb-c{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:var(--mut);font-size:.85rem}
+
+/* ---- liquid glass bubble that pinches off the logo and carries the tool icon ---- */
+#bub{position:absolute;left:0;top:0;pointer-events:none;visibility:hidden;z-index:2}
+#bub .fl{position:absolute;inset:0;animation:bfl 6s ease-in-out infinite}
+#bub .goo{position:absolute;inset:0;filter:url(#goo)}
+#bub .bl{position:absolute;left:0;top:0;width:1em;height:1em;border-radius:50%;background:linear-gradient(135deg,#ff8ad8,#a77bff 32%,#5b8cff 62%,#4cf0ff);will-change:transform}
+#bub .bl.m{animation:blob 7s ease-in-out infinite}
+#bub .glass{position:absolute;left:0;top:0;width:1em;height:1em;border-radius:50%;will-change:transform,opacity;animation:blob 7s ease-in-out infinite;
+ background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 30%),radial-gradient(circle at 72% 82%,rgba(76,240,255,.4),transparent 55%);
+ box-shadow:inset 0 0 0 .008em rgba(255,255,255,.55),inset 0 -.12em .22em rgba(76,240,255,.4),inset 0 .1em .2em rgba(255,255,255,.3),0 0 .26em rgba(130,100,255,.6)}
+#bub .glass:before{content:"";position:absolute;left:17%;top:11%;width:27%;height:13%;border-radius:50%;background:rgba(255,255,255,.8);filter:blur(2px);transform:rotate(-32deg)}
+#bub .glass svg{position:absolute;left:23%;top:23%;width:54%;height:54%;overflow:visible;opacity:0;transform:scale(.45) rotate(-14deg);transition:opacity .4s,transform .9s cubic-bezier(.19,1,.22,1);
+ filter:drop-shadow(0 .018em .03em rgba(60,30,170,.55)) drop-shadow(0 0 .05em rgba(170,210,255,.75))}
+#bub .glass svg.on{opacity:1;transform:none}
+#bub .dk{fill:rgba(88,52,205,.55)}
+@keyframes blob{0%,100%{border-radius:50% 50% 50% 50%/50% 50% 50% 50%}25%{border-radius:56% 44% 52% 48%/46% 54% 46% 54%}50%{border-radius:46% 54% 44% 56%/54% 46% 56% 44%}75%{border-radius:52% 48% 57% 43%/44% 56% 44% 56%}}
+@keyframes bfl{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){#bub .fl,#bub .bl.m,#bub .glass{animation:none}}
+
+/* ---- in-site PDF viewer + PDF/video tiles ---- */
+.pr-pdf{position:relative;overflow:hidden;background:#1a1736;cursor:pointer;width:100%}
+.pr-pdf canvas,.card canvas.pdfc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .5s}
+.pr-pdf canvas.ok,.card canvas.pdfc.ok{opacity:1}
+.pr-pdf span,.pdfb{position:absolute;z-index:1;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;padding:8px 14px;border-radius:99px;background:rgba(16,14,34,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25)}
+.pr-pdf span{left:14px;bottom:14px}.pdfb{top:14px;left:14px;font-style:normal}
+.pr-pdf:hover span{background:var(--grad);color:#0b0820;border-color:transparent}
+.pr-emb{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}.pr-emb iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pv{position:fixed;inset:0;z-index:95;background:#08061a;display:flex;flex-direction:column}
+.pv-h{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(16px,4vw,48px);border-bottom:1px solid rgba(255,255,255,.1)}
+.pv-h b{font-weight:500;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}.pv-x:hover{background:var(--fg);color:var(--bg)}
+.pv-b{flex:1;overflow:auto;padding:22px clamp(10px,3vw,40px) 60px;-webkit-overflow-scrolling:touch}
+.pv-p{position:relative;max-width:1100px;margin:0 auto 18px;background:#fff;border-radius:6px;overflow:hidden;min-height:200px}
+.pv-p canvas{display:block;width:100%;height:auto}
+.pv-l{color:var(--mut);text-align:center;padding:40px 0;letter-spacing:.1em}
+.pv-f{display:block;width:100%;height:100%;min-height:70vh;border:0;background:#fff;border-radius:6px}
+.pv-d{display:block;text-align:center;margin-top:16px;color:var(--mut);text-decoration:underline}
