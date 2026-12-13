@@ -79,7 +79,7 @@ const bub = $("#bub"), bBl = [...bub.querySelectorAll(".bl")], bGl = bub.querySe
 let bubOn = 0, bubIc = -1;
 const ez = t => t * t * (3 - 2 * t);
 let lay = null;
-// random spots around the logo (never over the letters, the text block, the nav or the section wheel); new spots every time a section is reached
+// random spots above the logo, close together (never over the letters, the text block, the nav or the section wheel); new spots every time a section is reached
 function pickLayout(a, lx, ly, L, D, D2, mob, iw, ih) {
   const ax = .58 * L, ay = .41 * L, st = stages[a] ? stages[a].getBoundingClientRect() : null, rnd = Math.random;
   const zx0 = 12, zx1 = iw - (mob ? 12 : 110), zy0 = 76, zy1 = ih - (mob ? 110 : 70);
@@ -87,10 +87,10 @@ function pickLayout(a, lx, ly, L, D, D2, mob, iw, ih) {
   const ok = (x, y, r) => x - r >= zx0 && x + r <= zx1 && y - r >= zy0 && y + r <= zy1
     && Math.hypot(Math.max(Math.abs(x - lx) - ax, 0), Math.max(Math.abs(y - ly) - ay, 0)) >= r + .05 * L
     && (!st || Math.hypot(Math.max(st.left - 12 - x, 0, x - st.right - 12), Math.max(st.top - 12 - y, 0, y - st.bottom - 12)) >= r);
-  const pt = r => { for (let i = 0; i < 70; i++) { const th = rnd() * 6.2832, g = r + L * (.06 + rnd() * .3), c = Math.cos(th), s = Math.sin(th),
+  const pt = r => { for (let i = 0; i < 70; i++) { const th = -(.61 + rnd() * 1.32), g = r + L * (.05 + rnd() * .16), c = Math.cos(th), s = Math.sin(th),
       t = Math.min((ax + g) / (Math.abs(c) || 1e-6), (ay + g) / (Math.abs(s) || 1e-6)), x = lx + c * t, y = ly + s * t; if (ok(x, y, r)) return [x, y]; } return null; };
   let q1 = pt(r1) || [Math.max(lx - L * .42, r1 + 14), Math.max(ly - L * .66, r1 + 76)], q2 = null;
-  for (let i = 0; i < 40 && !q2; i++) { const q = pt(r2); if (q && Math.hypot(q[0] - q1[0], q[1] - q1[1]) >= r1 + r2 + .05 * L) q2 = q; }
+  for (let i = 0; i < 40 && !q2; i++) { const q = pt(r2); if (q && (d => d >= r1 + r2 + .05 * L && d <= 1.05 * L)(Math.hypot(q[0] - q1[0], q[1] - q1[1]))) q2 = q; }
   q2 = q2 || [Math.min(lx + L * .36, iw - r2 - 14), Math.max(ly - L * .6, r2 + 76)];
   return { k1, k2, t1: [(q1[0] - lx) / L, (q1[1] - ly) / L], t2: [(q2[0] - lx) / L, (q2[1] - ly) / L] };
 }
