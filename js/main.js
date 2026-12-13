@@ -7,7 +7,7 @@ const CONFIG = {
   // where each logo is clearest in the video (0 = start, 1 = end). Tune these to taste.
   centers: [0, 0.175, 0.42, 0.67, 0.93], // intro, Ps, Ai, Id, Ae
   intro: { title: "Portfolio", sub: "Graphic & Motion Designer" },
-  about: { lead: "Art director and graphic & motion designer.", text: "I turn ideas into social campaigns, logos, company profiles and videos that are clear, bold and built to be remembered." },  // About page text (a DB setting named "about" overrides the paragraph)
+  about: { img: "", lead: "Art director and graphic & motion designer.", text: "I turn ideas into social campaigns, logos, company profiles and videos that are clear, bold and built to be remembered." },  // About page text (a DB setting named "about" overrides the paragraph)
   whatsapp: "",   // fallback wa.me link for the floating button (normally comes from the admin panel)
   stages: [
     { tag: "Ps", lines: ["Social", "Media"],     desc: "Campaigns, posts and ad creatives that stop the scroll." },
@@ -163,8 +163,11 @@ const list = c => {
   return r.length ? r.map(card).join("") : `<p class="empty">${state === "error" ? "Couldn’t load the projects. Please refresh." : "No projects here yet."}</p>`;
 };
 const PH = [82, 66, 52], PM = [2, 16, 30], pills = i => [0, 1, 2].map(k => `<i style="--h:${PH[(k + i) % 3]}%;--m:${PM[k]}%"></i>`).join("");
-const refreshGrid = () => { $("#cats").innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length;
-  return `<button class="cat" data-open="${i}"><div class="pl">${pills(i)}</div><b>${esc(s.lines.join(" "))}</b><span>${state === "loading" ? "Loading…" : n + (n === 1 ? " project" : " projects")}</span></button>`; }).join(""); };
+const imgKey = o => { for (const [k, v] of Object.entries(o || {})) if (/image|img|cover|thumb|photo|picture|pic/i.test(k) && typeof v === "string" && /^(https?:)?\/\/|\/|\.(jpe?g|png|webp|gif|avif|svg)(\?|$)/i.test(v) && !isVid(v) && !isPdf(v)) return v; return ""; };
+const catImg = i => { if (CONFIG.stages[i].img) return CONFIG.stages[i].img;   // uploaded in the admin panel; else the newest project's cover in that category
+  for (const p of projects) if (p.cat === i) { const u = [p.file, ...p.images].find(x => x && !isVid(x) && !isPdf(x) && !embed(x)); if (u) return u; } return ""; };
+const refreshGrid = () => { $("#cats").innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length, u = catImg(i), t = esc(s.lines.join(" "));
+  return `<button class="cat" data-open="${i}"><div class="cp">${u ? `<img src="${esc(path(u))}" alt="${t}" loading="lazy">` : ""}</div><b>${t}</b><span>${state === "loading" ? "Loading…" : n + (n === 1 ? " project" : " projects")}</span></button>`; }).join(""); };
 
 const q = t => fetch(`${SB}/rest/v1/${t}`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : Promise.reject());
 async function loadDB() {
@@ -174,6 +177,7 @@ async function loadDB() {
     const one = v => String(v).replace(/\s*\n\s*/g, " ").trim();
     const nm = T.logo_text || T.name; if (nm) CONFIG.name = one(nm);
     if (T.email) CONFIG.email = T.email; if (T.about) CONFIG.about.text = T.about;
+    const ak = Object.keys(T).find(k => /about|photo|portrait|avatar/i.test(k) && /^(https?:)?\/\/|^\/|\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(T[k])); if (ak) CONFIG.about.img = T[ak];
     const wa = String(T.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
     const soc = [["Instagram", T.instagram], ["Behance", T.behance], ["WhatsApp", wa ? "https://wa.me/" + wa : ""]].filter(x => x[1]);
     if (soc.length) CONFIG.socials = soc;
@@ -182,7 +186,7 @@ async function loadDB() {
     document.title = CONFIG.intro.title + " — " + CONFIG.intro.sub;
     // categories -> the 4 sections (by their order in the admin panel)
     const cats = c.slice(0, S);
-    cats.forEach((x, i) => { const w = String(x.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return;
+    cats.forEach((x, i) => { CONFIG.stages[i].img = imgKey(x); const w = String(x.name || "").trim().split(/\s+/).filter(Boolean); if (!w.length) return;
       const h = Math.ceil(w.length / 2); CONFIG.stages[i].lines = w.length > 2 ? [w.slice(0, h).join(" "), w.slice(h).join(" ")] : w;
       if (x.sub) CONFIG.stages[i].desc = x.sub; });
     const idx = new Map(cats.map((x, i) => [x.id, i]));
@@ -299,7 +303,7 @@ function openAbout(e) {
   ab.style.setProperty("--x", e ? e.clientX / innerWidth * 100 + "%" : "74%"); ab.style.setProperty("--y", e ? e.clientY / innerHeight * 100 + "%" : "50%");
   $("#abT").innerHTML = esc(CONFIG.name).replace(" ", "<br>"); $("#abLead").textContent = CONFIG.about.lead; $("#abP").textContent = CONFIG.about.text;
   $("#abS").innerHTML = CONFIG.stages.map(s => `<li><i>${s.tag}</i><div><b>${esc(s.lines.join(" "))}</b><span>${esc(s.desc)}</span></div></li>`).join("");
-  $("#abN").textContent = projects.length; $("#abMail").textContent = CONFIG.email; $("#abMail").href = "mailto:" + CONFIG.email;
+  $("#abPic").innerHTML = CONFIG.about.img ? `<img src="${esc(CONFIG.about.img)}" alt="${esc(CONFIG.name)}">` : `<div class="pl">${pills(0)}</div>`; $("#abN").textContent = projects.length; $("#abMail").textContent = CONFIG.email; $("#abMail").href = "mailto:" + CONFIG.email;
   ab.scrollTop = 0; ab.classList.add("open"); ab.setAttribute("aria-hidden", "false"); lenis.stop(); $("#abClose").focus({ preventScroll: true }); push(); track("about", "About");
 }
 function shutAbout() { ab.classList.remove("open"); ab.setAttribute("aria-hidden", "true"); lenis.start(); }
