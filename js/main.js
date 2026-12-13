@@ -7,6 +7,8 @@ const CONFIG = {
   // where each logo is clearest in the video (0 = start, 1 = end). Tune these to taste.
   centers: [0, 0.175, 0.42, 0.67, 0.93], // intro, Ps, Ai, Id, Ae
   intro: { title: "Portfolio", sub: "Graphic & Motion Designer" },
+  about: { lead: "Art director and graphic & motion designer.", text: "I turn ideas into social campaigns, logos, company profiles and videos that are clear, bold and built to be remembered." },  // About page text (a DB setting named "about" overrides the paragraph)
+  whatsapp: "",   // fallback wa.me link for the floating button (normally comes from the admin panel)
   stages: [
     { tag: "Ps", lines: ["Social", "Media"],     desc: "Campaigns, posts and ad creatives that stop the scroll." },
     { tag: "Ai", lines: ["Logo", "Identity"],    desc: "Marks and brand systems built to last." },
@@ -37,6 +39,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 function applyStatic() {
   $("#brand").textContent = $("#fname").textContent = CONFIG.name; $("#yr").textContent = new Date().getFullYear();
   $("#mail").textContent = CONFIG.email; $("#mail").href = "mailto:" + CONFIG.email;
+  const wl = (CONFIG.socials.find(s => s[0] === "WhatsApp") || [])[1] || CONFIG.whatsapp, wa = $("#wa"); wa.hidden = !wl; if (wl) wa.href = wl;
   $("#social").innerHTML = CONFIG.socials.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("");
 }
 const R = 300, CX = R - 120; let stages = [], wn = [];
@@ -51,7 +54,6 @@ function buildStages() {
   $("#wheel").innerHTML = `<svg width="${2 * R}" height="${2 * R}"><circle cx="${R}" cy="${R}" r="${R - 1}" fill="none" stroke="rgba(255,255,255,.2)"/></svg>` +
     CONFIG.stages.map((s, i) => `<button class="wn" data-go="${i + 1}" aria-label="${esc(s.lines.join(" "))}" style="width:56px;height:56px">${s.tag}</button>`).join("");
   wn = [...document.querySelectorAll(".wn")];
-  $("#filters").innerHTML = [["all", "All"], ...CONFIG.stages.map((s, i) => [i, s.lines.join(" ")])].map(([v, l], k) => `<button data-f="${v}" class="${k ? "" : "on"}">${esc(l)}</button>`).join("");
   act = -1; lastKey = "";
 }
 
@@ -160,7 +162,9 @@ const list = c => {
   const r = projects.filter(p => c === "all" || p.cat === c);
   return r.length ? r.map(card).join("") : `<p class="empty">${state === "error" ? "Couldn’t load the projects. Please refresh." : "No projects here yet."}</p>`;
 };
-const refreshGrid = () => { const on = document.querySelector("[data-f].on"); $("#grid").innerHTML = list(on && on.dataset.f !== "all" ? +on.dataset.f : "all"); hydrate(); };
+const PH = [82, 66, 52], PM = [2, 16, 30], pills = i => [0, 1, 2].map(k => `<i style="--h:${PH[(k + i) % 3]}%;--m:${PM[k]}%"></i>`).join("");
+const refreshGrid = () => { $("#cats").innerHTML = CONFIG.stages.map((s, i) => { const n = projects.filter(p => p.cat === i).length;
+  return `<button class="cat" data-open="${i}"><div class="pl">${pills(i)}</div><b>${esc(s.lines.join(" "))}</b><span>${state === "loading" ? "Loading…" : n + (n === 1 ? " project" : " projects")}</span></button>`; }).join(""); };
 
 const q = t => fetch(`${SB}/rest/v1/${t}`, { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : Promise.reject());
 async function loadDB() {
@@ -169,7 +173,7 @@ async function loadDB() {
     const T = {}; s.forEach(r => { if (r.value != null && r.value !== "") T[r.key] = r.value; });
     const one = v => String(v).replace(/\s*\n\s*/g, " ").trim();
     const nm = T.logo_text || T.name; if (nm) CONFIG.name = one(nm);
-    if (T.email) CONFIG.email = T.email;
+    if (T.email) CONFIG.email = T.email; if (T.about) CONFIG.about.text = T.about;
     const wa = String(T.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
     const soc = [["Instagram", T.instagram], ["Behance", T.behance], ["WhatsApp", wa ? "https://wa.me/" + wa : ""]].filter(x => x[1]);
     if (soc.length) CONFIG.socials = soc;
@@ -256,7 +260,7 @@ let pdfHosts = [];
 const mountPdfs = () => { pdfHosts.forEach(h => h._off && h._off()); pdfHosts = [...document.querySelectorAll("#prGrid [data-pdfdoc]")]; pdfHosts.forEach(h => mountPdf(h, h.dataset.pdfdoc, proj)); };
 
 // ---- panel (category) + project page + lightbox, with Back support (browser/phone back button closes the top layer)
-const panel = $("#panel"), proj = $("#proj"); let LBC = null, depth = 0, curImgs = [];
+const panel = $("#panel"), proj = $("#proj"), ab = $("#about"); let LBC = null, depth = 0, curImgs = [];
 const push = () => history.pushState({ l: ++depth }, "");
 function lb(urls, i) {
   const o = document.createElement("div"); o.className = "lb";
@@ -291,10 +295,19 @@ function openProj(i) {
   push(); track("project", p.title, catName(p), p.id);
 }
 function shutProj() { proj.classList.remove("open"); proj.setAttribute("aria-hidden", "true"); if (!panel.classList.contains("open")) lenis.start(); }
-function closeTop() { if (proj.classList.contains("open")) shutProj(); else if (panel.classList.contains("open")) shutPanel(); }
+function openAbout(e) {
+  ab.style.setProperty("--x", e ? e.clientX / innerWidth * 100 + "%" : "74%"); ab.style.setProperty("--y", e ? e.clientY / innerHeight * 100 + "%" : "50%");
+  $("#abT").innerHTML = esc(CONFIG.name).replace(" ", "<br>"); $("#abLead").textContent = CONFIG.about.lead; $("#abP").textContent = CONFIG.about.text;
+  $("#abS").innerHTML = CONFIG.stages.map(s => `<li><i>${s.tag}</i><div><b>${esc(s.lines.join(" "))}</b><span>${esc(s.desc)}</span></div></li>`).join("");
+  $("#abN").textContent = projects.length; $("#abMail").textContent = CONFIG.email; $("#abMail").href = "mailto:" + CONFIG.email;
+  ab.scrollTop = 0; ab.classList.add("open"); ab.setAttribute("aria-hidden", "false"); lenis.stop(); $("#abClose").focus({ preventScroll: true }); push(); track("about", "About");
+}
+function shutAbout() { ab.classList.remove("open"); ab.setAttribute("aria-hidden", "true"); lenis.start(); }
+function closeTop() { if (ab.classList.contains("open")) shutAbout(); else if (proj.classList.contains("open")) shutProj(); else if (panel.classList.contains("open")) shutPanel(); }
 const back = () => depth > 0 ? history.back() : closeTop();
 addEventListener("popstate", () => { if (LBC) { LBC(); history.pushState({ l: depth }, ""); return; } if (depth > 0) { depth--; closeTop(); } });
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-about]")) { e.preventDefault(); openAbout(e); return; }
   const l = e.target.closest("[data-lb]"), o = e.target.closest("[data-open]"), g = e.target.closest("[data-go]"), f = e.target.closest("[data-f]"), pr = e.target.closest("[data-p]"), pd = e.target.closest("[data-pdf]"), a = e.target.closest('a[href^="#"]');
   if (pd) openPdf(pd.dataset.pdf, curTitle);
   else if (l) lb(curImgs, +l.dataset.lb);
@@ -303,8 +316,8 @@ document.addEventListener("click", e => {
   else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); hydrate(); }
   else if (a) { e.preventDefault(); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
 });
-$("#close").onclick = back; $("#prClose").onclick = back;
-addEventListener("keydown", e => { if (e.key === "Escape" && !LBC && (panel.classList.contains("open") || proj.classList.contains("open"))) back(); });
+$("#close").onclick = back; $("#prClose").onclick = back; $("#abClose").onclick = back;
+addEventListener("keydown", e => { if (e.key === "Escape" && !LBC && (panel.classList.contains("open") || proj.classList.contains("open") || ab.classList.contains("open"))) back(); });
 addEventListener("resize", size);
 if (matchMedia("(pointer:fine)").matches) addEventListener("pointermove", e => $("#glow").style.transform = `translate(${e.clientX}px,${e.clientY}px)`); else $("#glow").remove();
 
