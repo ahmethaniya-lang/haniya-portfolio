@@ -8,7 +8,7 @@ const CONFIG = {
   centers: [0, 0.175, 0.42, 0.67, 0.93], // intro, Ps, Ai, Id, Ae
   intro: { title: "Portfolio", sub: "Graphic & Motion Designer" },
   about: { img: "", lead: "Art director and graphic & motion designer.", text: "I turn ideas into social campaigns, logos, company profiles and videos that are clear, bold and built to be remembered." },  // About page text (a DB setting named "about" overrides the paragraph)
-  whatsapp: "",   // fallback wa.me link for the floating button (normally comes from the admin panel)
+  whatsapp: "", phone: "",   // fallback wa.me link for the floating button (normally comes from the admin panel)
   stages: [
     { tag: "Ps", lines: ["Social", "Media"],     desc: "Campaigns, posts and ad creatives that stop the scroll." },
     { tag: "Ai", lines: ["Logo", "Identity"],    desc: "Marks and brand systems built to last." },
@@ -37,7 +37,7 @@ const lenis = new Lenis({ smoothWheel: !rm, lerp: .09 });
 // ---- static content (defaults from CONFIG, then overwritten with Supabase data)
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function applyStatic() {
-  $("#brand").textContent = $("#fname").textContent = CONFIG.name; $("#yr").textContent = new Date().getFullYear();
+  $("#fname").textContent = CONFIG.name; $("#brand").setAttribute("aria-label", CONFIG.name + " — Home"); $("#yr").textContent = new Date().getFullYear();
   $("#mail").textContent = CONFIG.email; $("#mail").href = "mailto:" + CONFIG.email;
   const wl = (CONFIG.socials.find(s => s[0] === "WhatsApp") || [])[1] || CONFIG.whatsapp, wa = $("#wa"); wa.hidden = !wl; if (wl) wa.href = wl;
   $("#social").innerHTML = CONFIG.socials.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join("");
@@ -176,7 +176,7 @@ async function loadDB() {
     const T = {}; s.forEach(r => { if (r.value != null && r.value !== "") T[r.key] = r.value; });
     const one = v => String(v).replace(/\s*\n\s*/g, " ").trim();
     const nm = T.logo_text || T.name; if (nm) CONFIG.name = one(nm);
-    if (T.email) CONFIG.email = T.email; if (T.about) CONFIG.about.text = T.about;
+    if (T.email) CONFIG.email = T.email; CONFIG.phone = String(T.phone || T.whatsapp || CONFIG.phone || "").trim(); if (T.about) CONFIG.about.text = T.about;
     const ak = Object.keys(T).find(k => /about|photo|portrait|avatar/i.test(k) && /^(https?:)?\/\/|^\/|\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(T[k])); if (ak) CONFIG.about.img = T[ak];
     const wa = String(T.whatsapp || "").replace(/\D/g, "").replace(/^00/, "");
     const soc = [["Instagram", T.instagram], ["Behance", T.behance], ["WhatsApp", wa ? "https://wa.me/" + wa : ""]].filter(x => x[1]);
@@ -303,7 +303,9 @@ function openAbout(e) {
   ab.style.setProperty("--x", e ? e.clientX / innerWidth * 100 + "%" : "74%"); ab.style.setProperty("--y", e ? e.clientY / innerHeight * 100 + "%" : "50%");
   $("#abT").innerHTML = esc(CONFIG.name).replace(" ", "<br>"); $("#abLead").textContent = CONFIG.about.lead; $("#abP").textContent = CONFIG.about.text;
   $("#abS").innerHTML = CONFIG.stages.map(s => `<li><i>${s.tag}</i><div><b>${esc(s.lines.join(" "))}</b><span>${esc(s.desc)}</span></div></li>`).join("");
-  $("#abPic").innerHTML = CONFIG.about.img ? `<img src="${esc(CONFIG.about.img)}" alt="${esc(CONFIG.name)}">` : `<div class="pl">${pills(0)}</div>`; $("#abN").textContent = projects.length; $("#abMail").textContent = CONFIG.email; $("#abMail").href = "mailto:" + CONFIG.email;
+  $("#abPic").innerHTML = CONFIG.about.img ? `<img src="${esc(CONFIG.about.img)}" alt="${esc(CONFIG.name)}">` : `<div class="pl">${pills(0)}</div>`; const t0 = CONFIG.phone.replace(/\s+/g, ""), ph = /^00/.test(t0) ? "+" + t0.slice(2) : /^[1-9]\d{7,}$/.test(t0) ? "+" + t0 : CONFIG.phone;
+  $("#abTel").hidden = !ph; if (ph) { $("#abTel").textContent = ph; $("#abTel").href = "tel:" + ph.replace(/[^\d+]/g, ""); }
+  $("#abN").textContent = projects.length; $("#abMail").textContent = CONFIG.email; $("#abMail").href = "mailto:" + CONFIG.email;
   ab.scrollTop = 0; ab.classList.add("open"); ab.setAttribute("aria-hidden", "false"); lenis.stop(); $("#abClose").focus({ preventScroll: true }); push(); track("about", "About");
 }
 function shutAbout() { ab.classList.remove("open"); ab.setAttribute("aria-hidden", "true"); lenis.start(); }
