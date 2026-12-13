@@ -75,7 +75,7 @@ function draw(vp) {
 
 
 // ---- liquid glass bubble: pinches off the logo and carries the tool icon (Ps brush, Ai pen, Id layout, Ae video)
-const bub = $("#bub"), bBl = [...bub.querySelectorAll(".bl")], bGl = bub.querySelector(".glass"), bIc = [...bub.querySelectorAll(".glass svg")];
+const bub = $("#bub"), bBl = [...bub.querySelectorAll(".bl")], bGl = bub.querySelector(".glass:not(.e)"), bGl2 = bub.querySelector(".glass.e"), bIc = [...bub.querySelectorAll(".glass svg")];
 let bubOn = 0, bubIc = -1;
 const ez = t => t * t * (3 - 2 * t);
 function bubble(u) {
@@ -83,22 +83,27 @@ function bubble(u) {
   if (p < .004) { if (bubOn) { bub.style.visibility = "hidden"; bubOn = 0; bubIc = -1; bIc.forEach(s => s.classList.remove("on")); } return; }
   const iw = innerWidth, ih = innerHeight, mob = iw <= 800, sc = Math.max(iw / 1280, ih / 720), dw = 1280 * sc, dh = 720 * sc;
   const dx = iw / dw < 1 ? clamp(iw / 2 - .74 * dw, iw - dw, 0) : (iw - dw) / 2, dy = (ih - dh) / 2 - (mob ? .1 * ih : 0);
-  const L = .225 * dw, lx = dx + .75 * dw, ly = dy + .495 * dh, D = L * (mob ? .4 : .44);       // logo centre/width inside the frame, bubble diameter
-  const tx = Math.min(lx + L * (mob ? .12 : .36), iw - D / 2 - 16), ty = Math.max(ly - L * (mob ? .6 : .64), D / 2 + 84);
-  const vx = tx - lx, vy = ty - ly, len = Math.hypot(vx, vy) || 1, nx = vx / len, ny = vy / len;
-  const S0 = [lx + nx * L * .1, ly + ny * L * .1], T = [tx, ty], C = [(S0[0] + T[0]) / 2 + ny * len * .18, (S0[1] + T[1]) / 2 - nx * len * .18];
-  const bz = (t, o = 0) => { const k = 1 - t; return [k * k * S0[0] + 2 * k * t * C[0] + t * t * T[0] + ny * o, k * k * S0[1] + 2 * k * t * C[1] + t * t * T[1] - nx * o]; };
-  const pad = D * .9 + 20, x0 = Math.min(S0[0], T[0]) - pad, y0 = Math.min(S0[1], T[1]) - pad;
-  bub.style.cssText = `visibility:visible;left:${x0}px;top:${y0}px;width:${Math.abs(T[0] - S0[0]) + 2 * pad}px;height:${Math.abs(T[1] - S0[1]) + 2 * pad}px;font-size:${D}px`; bubOn = 1;
+  const L = .225 * dw, lx = dx + .75 * dw, ly = dy + .495 * dh, D = L * (mob ? .3 : .3), D2 = L * (mob ? .15 : .17), r2 = D2 / D;   // icon bubble + small empty bubble
+  const T1 = [Math.max(lx - L * (mob ? .4 : .42), D / 2 + 14), Math.max(ly - L * .66, D / 2 + 76)];                                  // upper-left, clear of the letters
+  const T2 = [Math.min(lx + L * (mob ? .3 : .36), iw - D2 / 2 - 14), Math.max(ly - L * (mob ? .58 : .6), D2 / 2 + 76)];            // upper-right (the old spot), smaller and empty
+  const mk = T => { const vx = T[0] - lx, vy = T[1] - ly, len = Math.hypot(vx, vy) || 1, nx = vx / len, ny = vy / len, S0 = [lx + nx * L * .1, ly + ny * L * .1];
+    const C = [(S0[0] + T[0]) / 2 + ny * len * .18, (S0[1] + T[1]) / 2 - nx * len * .18];
+    return { S0, bz: (t, o = 0) => { const k = 1 - t; return [k * k * S0[0] + 2 * k * t * C[0] + t * t * T[0] + ny * o, k * k * S0[1] + 2 * k * t * C[1] + t * t * T[1] - nx * o]; } }; };
+  const A1 = mk(T1), A2 = mk(T2), pad = D * 1.1 + 20;
+  const x0 = Math.min(A1.S0[0], A2.S0[0], T1[0], T2[0]) - pad, y0 = Math.min(A1.S0[1], A2.S0[1], T1[1], T2[1]) - pad;
+  const x1 = Math.max(A1.S0[0], A2.S0[0], T1[0], T2[0]) + pad, y1 = Math.max(A1.S0[1], A2.S0[1], T1[1], T2[1]) + pad;
+  bub.style.cssText = `visibility:visible;left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px;font-size:${D}px`; bubOn = 1;
   const put = (el, pt, s) => el.style.transform = `translate(${pt[0] - x0}px,${pt[1] - y0}px) translate(-50%,-50%) scale(${s})`;
-  const tm = ez(clamp((p - .1) / .9)), sm = .12 + .88 * ez(clamp((p - .05) / .75)), pm = bz(tm);
+  const tm = ez(clamp((p - .1) / .9)), sm = .12 + .88 * ez(clamp((p - .05) / .75)), pm = A1.bz(tm);
   put(bBl[0], pm, sm); put(bGl, pm, sm); bGl.style.opacity = ez(clamp((p - .3) / .5));
-  for (let k = 1; k <= 3; k++) put(bBl[k], bz(clamp(tm - .3 * k * (1 - ez(p))), (k % 2 ? 1 : -1) * L * .05 * Math.sin(Math.PI * p)), (.36 - .07 * k) * Math.sin(Math.PI * p));
+  for (let k = 1; k <= 3; k++) put(bBl[k], A1.bz(clamp(tm - .3 * k * (1 - ez(p))), (k % 2 ? 1 : -1) * L * .04 * Math.sin(Math.PI * p)), (.4 - .08 * k) * Math.sin(Math.PI * p));
+  const tq = ez(clamp((p - .22) / .78)), sq = (.12 + .88 * ez(clamp((p - .18) / .7))) * r2, pq = A2.bz(tq);   // empty bubble pops a little later
+  put(bBl[4], pq, sq); put(bGl2, pq, sq); bGl2.style.opacity = ez(clamp((p - .45) / .5));
+  put(bBl[5], A2.bz(clamp(tq - .3 * (1 - ez(p)))), .34 * r2 * Math.sin(Math.PI * p) * 1.6);
   const ix = a - 1;
   if (p > .72) { if (bubIc !== ix) { bIc.forEach((s, i) => s.classList.toggle("on", i === ix)); bubIc = ix; } }
   else if (bubIc !== -1) { bIc.forEach(s => s.classList.remove("on")); bubIc = -1; }
 }
-
 // ---- scroll -> stage coordinate with "holds" so every logo stays readable
 const seq = $("#seq"); let tgt = 0, cur = 0, act = -1, idle;
 const range = () => seq.offsetHeight - innerHeight;
@@ -209,24 +214,30 @@ async function pdfThumb(cv) {
     await pg.render({ canvasContext: c, viewport: v }).promise; cv.classList.add("ok"); doc.destroy(); } catch (e) { cv.remove(); }
 }
 const hydrate = () => document.querySelectorAll("canvas[data-pdft]:not([data-d])").forEach(pdfThumb);
-async function openPdf(url, title) {
-  const o = document.createElement("div"); o.className = "pv"; o.innerHTML = '<div class="pv-h"><b></b><button class="pv-x" aria-label="Close">&#10005;</button></div><div class="pv-b" data-lenis-prevent><p class="pv-l">Loading…</p></div>';
-  o.querySelector("b").textContent = title || "PDF"; const body = o.querySelector(".pv-b"); let doc = null, io = null;
-  const k = e => { if (e.key === "Escape") close(); };
-  const close = () => { o.remove(); document.removeEventListener("keydown", k); LBC = null; if (io) io.disconnect(); if (doc) doc.destroy(); };
-  o.querySelector(".pv-x").onclick = close; document.addEventListener("keydown", k); document.body.appendChild(o); LBC = close;
+async function mountPdf(host, url, root) {   // renders every page of the PDF as a stack of canvases inside `host`
+  host.innerHTML = '<p class="pv-l">Loading…</p>'; let doc = null, io = null; host._off = () => { if (io) io.disconnect(); if (doc) doc.destroy(); };
   try {
-    doc = await (await loadPdf()).getDocument(url).promise; body.innerHTML = "";
+    doc = await (await loadPdf()).getDocument(url).promise; host.innerHTML = "";
     const r1 = (await doc.getPage(1)).getViewport({ scale: 1 }), dpr = Math.min(devicePixelRatio || 1, 2);
     const draw1 = async (h, n) => { const pg = await doc.getPage(n), v0 = pg.getViewport({ scale: 1 }), w = Math.min(h.clientWidth || 900, 1100), v = pg.getViewport({ scale: w * dpr / v0.width });
       const cv = document.createElement("canvas"); cv.width = v.width; cv.height = v.height; h.style.aspectRatio = v0.width + "/" + v0.height;
       const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, v.width, v.height); await pg.render({ canvasContext: c, viewport: v }).promise; h.appendChild(cv); };
-    io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); draw1(en.target, +en.target.dataset.n).catch(() => {}); } }), { root: body, rootMargin: "900px 0px" });
-    for (let n = 1; n <= doc.numPages; n++) { const h = document.createElement("div"); h.className = "pv-p"; h.dataset.n = n; h.style.aspectRatio = r1.width + "/" + r1.height; body.appendChild(h); io.observe(h); }
-  } catch (e) { // pdf.js blocked / file not CORS-readable: still show it inside the site
-    body.innerHTML = `<iframe class="pv-f" src="${esc(url)}" title="PDF"></iframe><a class="pv-d" href="${esc(url)}" download>Download PDF</a>`;
+    io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); draw1(en.target, +en.target.dataset.n).catch(() => {}); } }), { root, rootMargin: "900px 0px" });
+    for (let n = 1; n <= doc.numPages; n++) { const h = document.createElement("div"); h.className = "pv-p"; h.dataset.n = n; h.style.aspectRatio = r1.width + "/" + r1.height; host.appendChild(h); io.observe(h); }
+  } catch (e) { // pdf.js blocked / file not readable: still show it inside the site
+    host.innerHTML = `<iframe class="pv-f" src="${esc(url)}" title="PDF"></iframe><a class="pv-d" href="${esc(url)}" download>Download PDF</a>`;
   }
 }
+async function openPdf(url, title) {   // full-screen viewer (kept for other uses)
+  const o = document.createElement("div"); o.className = "pv"; o.innerHTML = '<div class="pv-h"><b></b><button class="pv-x" aria-label="Close">&#10005;</button></div><div class="pv-b" data-lenis-prevent></div>';
+  o.querySelector("b").textContent = title || "PDF"; const body = o.querySelector(".pv-b");
+  const k = e => { if (e.key === "Escape") close(); };
+  const close = () => { o.remove(); document.removeEventListener("keydown", k); LBC = null; if (body._off) body._off(); };
+  o.querySelector(".pv-x").onclick = close; document.addEventListener("keydown", k); document.body.appendChild(o); LBC = close;
+  mountPdf(body, url, body);
+}
+let pdfHosts = [];
+const mountPdfs = () => { pdfHosts.forEach(h => h._off && h._off()); pdfHosts = [...document.querySelectorAll("#prGrid [data-pdfdoc]")]; pdfHosts.forEach(h => mountPdf(h, h.dataset.pdfdoc, proj)); };
 
 // ---- panel (category) + project page + lightbox, with Back support (browser/phone back button closes the top layer)
 const panel = $("#panel"), proj = $("#proj"); let LBC = null, depth = 0, curImgs = [];
@@ -259,7 +270,7 @@ function openProj(i) {
   $("#prEy").textContent = catName(p); $("#prTitle").textContent = p.title;
   $("#prMeta").textContent = [p.year, p.client, p.role].filter(Boolean).join("  ·  ");
   $("#prDesc").textContent = p.description || "";
-  $("#prGrid").innerHTML = media.map(u => embed(u) ? `<div class="pr-emb"><iframe src="${esc(embed(u))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : isVid(u) ? `<video src="${esc(u)}" controls playsinline webkit-playsinline preload="metadata"></video>` : isPdf(u) ? `<button class="pr-pdf" data-pdf="${esc(u)}" aria-label="Open PDF"><canvas data-pdft="${esc(u)}"></canvas><span>PDF · View</span></button>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" data-lb="${curImgs.indexOf(u)}">`).join(""); hydrate();
+  $("#prGrid").innerHTML = media.map(u => embed(u) ? `<div class="pr-emb"><iframe src="${esc(embed(u))}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(p.title)}"></iframe></div>` : isVid(u) ? `<video src="${esc(u)}" controls playsinline webkit-playsinline preload="metadata"></video>` : isPdf(u) ? `<div class="pr-doc" data-pdfdoc="${esc(u)}"></div>` : `<img src="${esc(u)}" alt="${esc(p.title)}" loading="lazy" data-lb="${curImgs.indexOf(u)}">`).join(""); hydrate(); mountPdfs();
   proj.scrollTop = 0; proj.classList.add("open"); proj.setAttribute("aria-hidden", "false"); lenis.stop(); $("#prClose").focus({ preventScroll: true });
   push(); track("project", p.title, catName(p), p.id);
 }
