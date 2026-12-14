@@ -125,7 +125,7 @@ function bubble(u) {
 // ---- scroll -> stage coordinate with "holds" so every logo stays readable
 const seq = $("#seq"); let tgt = 0, cur = 0, act = -1, idle;
 const range = () => seq.offsetHeight - innerHeight;
-function map(s) { const x = s * (M - 1), i = Math.min(Math.floor(x), M - 2), e = clamp(((x - i) - .25) / .5), k = e * e * e * (e * (6 * e - 15) + 10); return [i + k, lerp(CONFIG.centers[i], CONFIG.centers[i + 1], k)]; }
+function map(s) { const x = s * (M - 1), i = Math.min(Math.floor(x), M - 2), e = clamp(((x - i) - .1) / .8), k = e * e * (3 - 2 * e); return [i + k, lerp(CONFIG.centers[i], CONFIG.centers[i + 1], k)]; }
 function tick() {
   requestAnimationFrame(tick);
   cur = rm ? tgt : lerp(cur, tgt, .18); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
@@ -138,16 +138,19 @@ function tick() {
     b.style.left = CX - R * Math.cos(p) + "px"; b.style.top = -R * Math.sin(p) + "px";
     b.style.transform = `translate(-50%,-50%) scale(${1 - clamp(c) * .38})`; b.style.opacity = c > 2.3 ? 0 : 1 - clamp(c) * .5; });
 }
-const goStage = (i, dur = 1.8) => lenis.scrollTo(seq.offsetTop + i / (M - 1) * range(), { duration: dur });
+let snapping = false, snT, lastS = null;
+const hold = d => { snapping = true; clearTimeout(snT); snT = setTimeout(() => snapping = false, d * 1000 + 150); };
+const goStage = (i, dur = 1.5) => { hold(dur); lenis.scrollTo(seq.offsetTop + i / (M - 1) * range(), { duration: dur, lock: true, easing: t => t }); };
 const lsvg = $("#liquid").ownerSVGElement; let sct;   // pause the heavy ambient effects (liquid title filter, blobs) while scrolling so the canvas gets the whole frame budget
 const pauseFx = () => { document.documentElement.classList.add("sc"); lsvg.pauseAnimations(); clearTimeout(sct);
   sct = setTimeout(() => { document.documentElement.classList.remove("sc"); if (act === 0) lsvg.unpauseAnimations(); }, 160); };
 lenis.on("scroll", ({ scroll }) => {
   pauseFx();
   tgt = clamp((scroll - seq.offsetTop) / range());
-  clearTimeout(idle); // gentle magnetic snap when the user stops mid-transition
-  if (scroll > seq.offsetTop + 4 && scroll < seq.offsetTop + range() - 4 && !panel.classList.contains("open"))
-    idle = setTimeout(() => { const [u] = map(tgt); if (Math.abs(u - Math.round(u)) > .06) goStage(Math.round(u), 1.3); }, 380);
+  const d = lastS === null ? 0 : scroll - lastS; lastS = scroll;
+  if (snapping || Math.abs(d) < .5 || panel.classList.contains("open") || scroll <= seq.offsetTop + 2 || scroll >= seq.offsetTop + range() - 2) return;
+  const x = tgt * (M - 1), i = Math.min(Math.floor(x), M - 2), f = x - i;   // a small nudge plays the whole morph at a steady, visible pace
+  if (f > .03 && f < .97) goStage(d > 0 ? i + 1 : i, 1.5);
 });
 (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
 
@@ -324,7 +327,7 @@ document.addEventListener("click", e => {
   else if (o) openPanel(+o.dataset.open, e); else if (g) goStage(+g.dataset.go);
   else if (pr) openProj(+pr.dataset.p);
   else if (f) { document.querySelectorAll("[data-f]").forEach(b => b.classList.toggle("on", b === f)); $("#grid").innerHTML = list(f.dataset.f === "all" ? "all" : +f.dataset.f); hydrate(); }
-  else if (a) { e.preventDefault(); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
+  else if (a) { e.preventDefault(); hold(1.6); lenis.scrollTo(a.hash === "#top" ? 0 : a.hash, { duration: 1.6 }); }
 });
 $("#close").onclick = back; $("#prClose").onclick = back; $("#abClose").onclick = back;
 addEventListener("keydown", e => { if (e.key === "Escape" && !LBC && (panel.classList.contains("open") || proj.classList.contains("open") || ab.classList.contains("open"))) back(); });
