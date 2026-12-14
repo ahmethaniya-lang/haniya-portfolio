@@ -66,7 +66,7 @@ for (let i = 1; i <= CONFIG.frames; i++) {
   frames.push(im);
 }
 const cv = $("#cv"), ctx = cv.getContext("2d"); let W, H, lastKey = "";
-function size() { const d = Math.min(devicePixelRatio || 1, 2); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; lastKey = ""; }
+function size() { const d = Math.min(devicePixelRatio || 1, 1.25); W = cv.width = innerWidth * d; H = cv.height = innerHeight * d; lastKey = ""; }
 function draw(vp) {
   const f = vp * (CONFIG.frames - 1), i0 = Math.floor(f), t = f - i0, A = frames[i0], B = frames[Math.min(i0 + 1, CONFIG.frames - 1)]; if (!A || !A.width) return;
   const s = Math.max(W / A.width, H / A.height), dw = A.width * s, dh = A.height * s, mob = innerWidth <= 800;
@@ -128,7 +128,7 @@ const range = () => seq.offsetHeight - innerHeight;
 function map(s) { const x = s * (M - 1), i = Math.min(Math.floor(x), M - 2), e = clamp(((x - i) - .25) / .5), k = e * e * e * (e * (6 * e - 15) + 10); return [i + k, lerp(CONFIG.centers[i], CONFIG.centers[i + 1], k)]; }
 function tick() {
   requestAnimationFrame(tick);
-  cur = rm ? tgt : lerp(cur, tgt, .1); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
+  cur = rm ? tgt : lerp(cur, tgt, .18); if (Math.abs(cur - tgt) < 1e-4) cur = tgt;
   const [u, vp] = map(cur), key = cur.toFixed(5) + innerWidth; if (key === lastKey) return; lastKey = key;
   draw(vp); bubble(u);
   const a = Math.round(u);
@@ -139,7 +139,11 @@ function tick() {
     b.style.transform = `translate(-50%,-50%) scale(${1 - clamp(c) * .38})`; b.style.opacity = c > 2.3 ? 0 : 1 - clamp(c) * .5; });
 }
 const goStage = (i, dur = 1.8) => lenis.scrollTo(seq.offsetTop + i / (M - 1) * range(), { duration: dur });
+const lsvg = $("#liquid").ownerSVGElement; let sct;   // pause the heavy ambient effects (liquid title filter, blobs) while scrolling so the canvas gets the whole frame budget
+const pauseFx = () => { document.documentElement.classList.add("sc"); lsvg.pauseAnimations(); clearTimeout(sct);
+  sct = setTimeout(() => { document.documentElement.classList.remove("sc"); if (act === 0) lsvg.unpauseAnimations(); }, 160); };
 lenis.on("scroll", ({ scroll }) => {
+  pauseFx();
   tgt = clamp((scroll - seq.offsetTop) / range());
   clearTimeout(idle); // gentle magnetic snap when the user stops mid-transition
   if (scroll > seq.offsetTop + 4 && scroll < seq.offsetTop + range() - 4 && !panel.classList.contains("open"))
