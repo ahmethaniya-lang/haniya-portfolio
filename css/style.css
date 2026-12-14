@@ -172,7 +172,7 @@ footer{padding:30px clamp(20px,6vw,120px);color:var(--mut);font-size:.8rem;borde
 @keyframes wam{0%,100%{border-radius:50%}25%{border-radius:58% 42% 52% 48%/46% 56% 44% 54%}50%{border-radius:44% 56% 46% 54%/55% 45% 55% 45%}75%{border-radius:52% 48% 40% 60%/48% 52% 58% 42%}}
 @keyframes wao{0%,100%{transform:translate(30px,-14px)}33%{transform:translate(-8px,-34px)}66%{transform:translate(-30px,12px)}}
 @media(max-width:800px){.cats{grid-template-columns:repeat(2,1fr);gap:14px}
- .ab-g{grid-template-columns:1fr}.ab-art{order:-1;aspect-ratio:4/3;max-width:420px}
+ .ab-g{grid-template-columns:1fr}.ab-art{order:-1;aspect-ratio:3/4;width:100%;max-width:420px}
  #wa{bottom:98px;right:14px;width:54px;height:54px}.wa-g i:nth-child(1){width:54px;height:54px;margin:-27px}}
 @media(prefers-reduced-motion:reduce){#wa,.wa-g i{animation:none}}
 
@@ -198,3 +198,5 @@ footer{padding:30px clamp(20px,6vw,120px);color:var(--mut);font-size:.8rem;borde
 .ab-c{display:flex;flex-direction:column;align-items:flex-start;gap:18px}.mail[hidden]{display:none}
 html.sc .gel,html.sc .cp{animation-play-state:paused}
 #wa{will-change:transform}
+.ap img{object-position:center top}
+@media(max-width:800px){.cats{gap:22px 12px}.cat .cp{width:100%;aspect-ratio:1/1.85}}
