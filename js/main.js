@@ -141,14 +141,17 @@ function tick() {
 let snapping = false, snT, lastS = null;
 const hold = d => { snapping = true; clearTimeout(snT); snT = setTimeout(() => snapping = false, d * 1000 + 150); };
 const goStage = (i, dur = 1.5) => { hold(dur); lenis.scrollTo(seq.offsetTop + i / (M - 1) * range(), { duration: dur, lock: true, easing: t => t }); };
+let gT = 0; ["wheel", "touchmove", "keydown"].forEach(t => addEventListener(t, () => gT = performance.now(), { passive: true }));   // real gestures only; dragging the scrollbar must not trigger the auto-play
 const lsvg = $("#liquid").ownerSVGElement; let sct;   // pause the heavy ambient effects (liquid title filter, blobs) while scrolling so the canvas gets the whole frame budget
 const pauseFx = () => { document.documentElement.classList.add("sc"); lsvg.pauseAnimations(); clearTimeout(sct);
   sct = setTimeout(() => { document.documentElement.classList.remove("sc"); if (act === 0) lsvg.unpauseAnimations(); }, 160); };
 lenis.on("scroll", ({ scroll }) => {
   pauseFx();
   tgt = clamp((scroll - seq.offsetTop) / range());
-  const d = lastS === null ? 0 : scroll - lastS; lastS = scroll;
-  if (snapping || Math.abs(d) < .5 || panel.classList.contains("open") || scroll <= seq.offsetTop + 2 || scroll >= seq.offsetTop + range() - 2) return;
+  const d = lastS === null ? 0 : scroll - lastS; lastS = scroll; clearTimeout(idle);
+  if (snapping || panel.classList.contains("open") || scroll <= seq.offsetTop + 2 || scroll >= seq.offsetTop + range() - 2) return;
+  if (performance.now() - gT > 300) { idle = setTimeout(() => { const x = tgt * (M - 1), r = Math.round(x); if (!snapping && Math.abs(x - r) > .02) goStage(r, 1.1); }, 450); return; }   // scrollbar drag: scrub freely, settle on the nearest logo when released
+  if (Math.abs(d) < .5) return;
   const x = tgt * (M - 1), i = Math.min(Math.floor(x), M - 2), f = x - i;   // a small nudge plays the whole morph at a steady, visible pace
   if (f > .03 && f < .97) goStage(d > 0 ? i + 1 : i, 1.5);
 });

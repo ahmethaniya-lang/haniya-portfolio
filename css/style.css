@@ -199,4 +199,4 @@ footer{padding:30px clamp(20px,6vw,120px);color:var(--mut);font-size:.8rem;borde
 html.sc .gel,html.sc .cp{animation-play-state:paused}
 #wa{will-change:transform}
 .ap img{object-position:center top}
-@media(max-width:800px){.cats{gap:22px 12px}.cat .cp{width:100%;aspect-ratio:1/1.85}}
+@media(max-width:800px){.cats{grid-template-columns:repeat(2,1fr);gap:22px 12px}.cat .cp{width:100%;aspect-ratio:1/1.85}}
